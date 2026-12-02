@@ -130,6 +130,7 @@ material = { module = "com.google.android.material:material", version.ref = "mat
 androidx-material3-adaptive-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite", version.ref = "material3AdaptiveNavigationSuite" }
 
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxingCore" }
+jxl = { module = "net.sourceforge.jexcelapi:jxl", version = "2.6.12" }
 [plugins]
 jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android-library = { id = "com.android.library", version.ref = "agp" }
