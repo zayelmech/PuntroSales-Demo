@@ -18,6 +18,8 @@ import com.imecatro.demosales.ui.sales.add.viewmodel.CheckoutViewModel
 import com.imecatro.demosales.ui.sales.details.viewmodel.TicketDetailsViewModel
 import com.imecatro.demosales.ui.sales.details.views.TicketDetailsComposableImpl
 import com.imecatro.demosales.ui.sales.fulfillment.views.FulfillmentPlanScreenImpl
+import com.imecatro.demosales.navigation.products.ProductsDestinations
+import com.imecatro.products.ui.importing.ProductImportEntryPoint
 
 /**
  * Defines the navigation graph for the Sales feature.
@@ -33,21 +35,27 @@ inline fun <reified T : Any> NavGraphBuilder.salesFeature(
 ) {
     navigation<T>(startDestination = SalesDestinations.List) {
         composable<SalesDestinations.List> {
-
-            ListAndDetailsSalesPane(
-                onAddSale = { navController.navigate(SalesDestinations.Add()) },
-                onOpenFulfillmentPlan = { navController.navigate(SalesDestinations.FulfillmentPlan) },
-                onEditSale = { id ->
-                    navController.navigate(SalesDestinations.Checkout(id)) {
-                        popUpTo(SalesDestinations.Details(id)) { inclusive = true }
+            ProductImportEntryPoint(
+                onDocumentSelected = { navController.navigate(ProductsDestinations.Import(it)) },
+                viewModel = hiltViewModel()
+            ) { launchPicker, isCatalogEmpty ->
+                ListAndDetailsSalesPane(
+                    hasNoProducts = isCatalogEmpty,
+                    onImportProducts = launchPicker,
+                    onAddSale = { navController.navigate(SalesDestinations.Add()) },
+                    onOpenFulfillmentPlan = { navController.navigate(SalesDestinations.FulfillmentPlan) },
+                    onEditSale = { id ->
+                        navController.navigate(SalesDestinations.Checkout(id)) {
+                            popUpTo(SalesDestinations.Details(id)) { inclusive = true }
+                        }
+                    },
+                    onDuplicateSale = { id ->
+                        navController.navigate(SalesDestinations.Add(id)) {
+                            popUpTo(SalesDestinations.Details(id)) { inclusive = true }
+                        }
                     }
-                },
-                onDuplicateSale = { id ->
-                    navController.navigate(SalesDestinations.Add(id)) {
-                        popUpTo(SalesDestinations.Details(id)) { inclusive = true }
-                    }
-                }
-            )
+                )
+            }
         }
         composable<SalesDestinations.FulfillmentPlan> {
             val viewModel: FulfillmentPlanViewModel = hiltViewModel()

@@ -93,4 +93,5 @@
     <string name="sales_date_apply">Aplicar</string>
     <string name="sales_date_cancel">Cancelar</string>
     <string name="sales_list_empty">No hay ventas que coincidan con los filtros.</string>
+    <string name="import_products_from_file">Importar desde un Excel o CSV</string>
 </resources>

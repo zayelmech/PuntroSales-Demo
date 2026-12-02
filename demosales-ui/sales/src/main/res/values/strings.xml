@@ -87,4 +87,5 @@
     <string name="sales_date_apply">Apply</string>
     <string name="sales_date_cancel">Cancel</string>
     <string name="sales_list_empty">No sales match your filters.</string>
+    <string name="import_products_from_file">Import from Excel or CSV</string>
 </resources>

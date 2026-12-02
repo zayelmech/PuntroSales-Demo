@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,6 +122,7 @@ fun ListOfProducts(
     onCardClicked: (Long?) -> Unit = {},
     onNavigateAction: () -> Unit = {},
     onGenerateSampleData: () -> Unit = {},
+    onImportProducts: () -> Unit = {},
     isCatalogPublished: Boolean = false,
     onManagementAction: () -> Unit = {},
     pagingItems: LazyPagingItems<ProductUiModel>? = null,
@@ -204,6 +206,9 @@ fun ListOfProducts(
                             onSearchAction = { onSearchProduct(text) },
                             onClearSearchBar = { text = ""; onSearchProduct("") },
                             extraActions = {
+                                IconButton(onClick = onImportProducts) {
+                                    Icon(Icons.Default.FileUpload, stringResource(R.string.import_products_from_file))
+                                }
                                 IconButton(onClick = { showFilters = !showFilters }) {
                                     Icon(
                                         painter = painterResource(R.drawable.filter_sorting),
@@ -519,6 +524,7 @@ fun ListOfProductsStateImpl(
     onCreateCatalog: (List<Long>) -> Unit = {},
     onManagementAction: () -> Unit = {},
     banner: (@Composable () -> Unit)? = null,
+    onImportProducts: () -> Unit = {},
     onNavigateAction: (Long?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -533,6 +539,7 @@ fun ListOfProductsStateImpl(
     val selectedIds = remember(uiState.idsSelected) { uiState.idsSelected.toHashSet() }
     val showOptions = uiState.enableSelection || selectedIds.isNotEmpty()
     ListOfProducts(
+        onImportProducts = onImportProducts,
         banner = banner,
         pagingItems = productsList,
         selectedIds = selectedIds,

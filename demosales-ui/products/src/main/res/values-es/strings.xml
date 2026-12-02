@@ -175,4 +175,37 @@
 
     <string name="catalog_auth_signed">Has iniciado sesión con tu cuenta de Google. ¿Deseas continuar o cambiar de cuenta?</string>
 
+    <string name="import_products_from_file">Importar desde un Excel o CSV</string>
+    <string name="import_title">Importar productos</string>
+    <string name="import_back">Volver</string>
+    <string name="import_unsupported">Archivo no compatible. Selecciona un archivo .xlsx, .xls o .csv.</string>
+    <string name="import_read_error">No se pudo leer el archivo. Revisa que sea una hoja de cálculo válida y selecciónalo de nuevo.</string>
+    <string name="import_action">Importar</string>
+    <string name="import_saving">Importando productos…</string>
+    <string name="import_retry">Reintentar</string>
+    <string name="import_sheet">Hoja: %1$s</string>
+    <string name="import_row_count">Filas de productos: %1$d</string>
+    <string name="import_instructions">Relaciona cada campo del producto con una columna. Revisa las sugerencias. El nombre es obligatorio; los demás campos son opcionales. La primera fila contiene los encabezados.</string>
+    <string name="import_identity_help">Los productos existentes se buscan por ID, código de barras y luego nombre. Los IDs ausentes o inválidos se generan automáticamente. Los campos sin relacionar conservan su valor actual. Las existencias reemplazan la cantidad actual.</string>
+    <string name="import_ignore">No importar este campo</string>
+    <string name="import_sample">Ejemplo: %1$s</string>
+    <string name="import_done">¡Listo!</string>
+    <string name="import_summary">Creados: %1$d · Actualizados: %2$d</string>
+    <string name="import_view_products">Ver lista de productos</string>
+    <string name="import_field_id">ID del producto</string>
+    <string name="import_field_name">Nombre (obligatorio)</string>
+    <string name="import_field_price">Precio</string>
+    <string name="import_field_unit">Unidad</string>
+    <string name="import_field_stock">Existencias</string>
+    <string name="import_field_barcode">Código de barras</string>
+    <string name="import_field_currency">Moneda</string>
+    <string name="import_field_details">Descripción</string>
+    <string name="import_field_category">Categoría</string>
+    <string name="import_save_error">No se pudieron importar los productos. Inténtalo de nuevo.</string>
+    <string name="import_empty">El archivo no contiene filas de productos.</string>
+    <string name="import_too_large">El archivo es demasiado grande. Usa hasta 10 MB, 20,000 filas y 100 columnas.</string>
+    <string name="import_mapping_error">Selecciona una columna para el nombre y usa una columna distinta para cada campo.</string>
+    <string name="import_missing_name">Fila %1$d: falta el nombre del producto. No se importó ningún producto.</string>
+    <string name="import_invalid_number">Fila %1$d: número inválido en %2$s. No se importó ningún producto.</string>
+    <string name="import_ambiguous">Varios productos coinciden por código de barras o nombre. Asigna IDs únicos e inténtalo de nuevo. No se importó ningún producto.</string>
 </resources>

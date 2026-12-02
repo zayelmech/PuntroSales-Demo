@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
@@ -93,7 +94,9 @@ fun SalesListComposable(
     onSearchQueryChange: (String) -> Unit = {},
     onOpenFulfillmentPlan: () -> Unit = {},
     selectedDateRange: SalesDateRange? = null,
-    onDateFilterChange: (SalesDateRange?) -> Unit = {}
+    onDateFilterChange: (SalesDateRange?) -> Unit = {},
+    hasNoProducts: Boolean = false,
+    onImportProducts: () -> Unit = {}
 ) {
 
     val scrollState = rememberLazyListState()
@@ -267,6 +270,11 @@ fun SalesListComposable(
                 if (list.isEmpty()) {
                     item(key = "sales_empty", contentType = "sales_empty") {
                         Text(stringResource(R.string.sales_list_empty), Modifier.padding(24.dp))
+                        if (hasNoProducts) {
+                            Button(onClick = onImportProducts, modifier = Modifier.padding(horizontal = 24.dp)) {
+                                Text(stringResource(R.string.import_products_from_file))
+                            }
+                        }
                     }
                 }
                 items(items = list, key = { it.id }, contentType = { "sale" }) { sale ->
@@ -325,6 +333,8 @@ private val fakelist = listOf(
 fun SalesListComposableStateImpl(
     salesListViewModel: SalesListViewModel,
     onOpenFulfillmentPlan: () -> Unit = {},
+    hasNoProducts: Boolean = false,
+    onImportProducts: () -> Unit = {},
     onNavigate: (Long?) -> Unit
 ) {
 
@@ -370,7 +380,9 @@ fun SalesListComposableStateImpl(
         onAddNewSale = { onNavigate(null) },
         searchQuery = searchQuery,
         onSearchQueryChange = { salesListViewModel.onSearchQueryChange(it) },
-        onOpenFulfillmentPlan = onOpenFulfillmentPlan
+        onOpenFulfillmentPlan = onOpenFulfillmentPlan,
+        hasNoProducts = hasNoProducts,
+        onImportProducts = onImportProducts
     )
 
     LaunchedEffect(reportState) {
