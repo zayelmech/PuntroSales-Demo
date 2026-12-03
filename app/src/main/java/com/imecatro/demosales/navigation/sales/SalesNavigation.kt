@@ -19,7 +19,7 @@ import com.imecatro.demosales.ui.sales.details.viewmodel.TicketDetailsViewModel
 import com.imecatro.demosales.ui.sales.details.views.TicketDetailsComposableImpl
 import com.imecatro.demosales.ui.sales.fulfillment.views.FulfillmentPlanScreenImpl
 import com.imecatro.demosales.navigation.products.ProductsDestinations
-import com.imecatro.products.ui.importing.ProductImportEntryPoint
+import com.imecatro.products.ui.importing.components.ProductImportEntryPoint
 
 /**
  * Defines the navigation graph for the Sales feature.

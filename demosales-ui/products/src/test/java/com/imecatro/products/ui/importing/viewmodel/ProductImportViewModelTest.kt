@@ -1,4 +1,4 @@
-package com.imecatro.products.ui.importing
+package com.imecatro.products.ui.importing.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider

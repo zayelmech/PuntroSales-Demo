@@ -1,4 +1,4 @@
-package com.imecatro.products.ui.importing
+package com.imecatro.products.ui.importing.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -7,21 +7,13 @@ import com.imecatro.demosales.domain.products.model.*
 import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
 import com.imecatro.demosales.domain.products.usecases.ReadProductImportUseCase
 import com.imecatro.demosales.domain.products.usecases.SuggestProductImportMappingUseCase
+import com.imecatro.products.ui.importing.state.ProductImportUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-data class ProductImportUiState(
-    val table: ProductImportTable? = null,
-    val mapping: Map<ProductImportField, Int> = emptyMap(),
-    val loading: Boolean = false,
-    val importing: Boolean = false,
-    val error: Throwable? = null,
-    val result: ProductImportResult? = null
-)
 
 @HiltViewModel
 class ProductImportViewModel @Inject constructor(

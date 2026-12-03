@@ -1,4 +1,4 @@
-package com.imecatro.products.ui.importing
+package com.imecatro.products.ui.importing.components
 
 import android.content.Intent
 import android.provider.OpenableColumns
@@ -8,40 +8,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
-import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
-import com.imecatro.demosales.domain.products.model.ProductsQuery
-import com.imecatro.demosales.domain.products.repository.ProductsPagingRepository
 import com.imecatro.products.ui.R
-import dagger.hilt.android.lifecycle.HiltViewModel
+import com.imecatro.products.ui.importing.viewmodel.ProductImportEntryViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-
-@HiltViewModel
-class ProductImportEntryViewModel @Inject constructor(
-    repository: ProductsPagingRepository,
-    coroutines: CoroutineProvider
-) : ViewModel() {
-    // null until Room has answered: never flash the import prompt for an existing catalog.
-    val isCatalogEmpty = repository.observeCount(ProductsQuery()).map<Int, Boolean?> { it == 0 }
-        .catch { emit(null) }.flowOn(coroutines.io)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-}
 
 /** The system picker grants access only to the selected document. */
 @Composable

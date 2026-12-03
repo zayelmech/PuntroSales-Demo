@@ -47,8 +47,8 @@ import com.imecatro.products.ui.details.viewmodels.ProductsDetailsViewModel
 import com.imecatro.products.ui.details.views.DetailsComposableStateImpl
 import com.imecatro.products.ui.update.viewmodel.UpdateProductViewModel
 import com.imecatro.products.ui.update.views.UpdateProductComposableStateImpl
-import com.imecatro.products.ui.importing.ProductImportEntryPoint
-import com.imecatro.products.ui.importing.ProductImportScreenImpl
+import com.imecatro.products.ui.importing.components.ProductImportEntryPoint
+import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
 import kotlinx.coroutines.launch
 
 /**

@@ -17,8 +17,8 @@ import com.imecatro.demosales.ui.sales.list.model.SaleOnListUiModel
 import com.imecatro.demosales.ui.sales.list.views.SalesListComposable
 import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
 import com.imecatro.products.data.importing.ProductImportRepositoryImpl
-import com.imecatro.products.ui.importing.ProductImportScreenImpl
-import com.imecatro.products.ui.importing.ProductImportViewModel
+import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
+import com.imecatro.products.ui.importing.viewmodel.ProductImportViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
