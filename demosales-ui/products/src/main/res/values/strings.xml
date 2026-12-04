@@ -176,6 +176,7 @@
     <string name="import_read_error">Could not read the file. Check that it is a valid spreadsheet and select it again.</string>
     <string name="import_action">Import</string>
     <string name="import_saving">Importing products…</string>
+    <string name="import_loading">Reading products file…</string>
     <string name="import_retry">Retry</string>
     <string name="import_sheet">Sheet: %1$s</string>
     <string name="import_row_count">Product rows: %1$d</string>

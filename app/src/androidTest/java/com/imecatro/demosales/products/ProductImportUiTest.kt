@@ -12,12 +12,19 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.imecatro.demosales.datasource.AppRoomDatabase
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
+import com.imecatro.demosales.domain.products.model.ProductImportError
+import com.imecatro.demosales.domain.products.model.ProductImportException
+import com.imecatro.demosales.domain.products.model.ProductImportField
+import com.imecatro.demosales.domain.products.model.ProductImportRow
+import com.imecatro.demosales.domain.products.model.ProductImportTable
 import com.imecatro.demosales.domain.products.usecases.*
 import com.imecatro.demosales.ui.sales.list.model.SaleOnListUiModel
 import com.imecatro.demosales.ui.sales.list.views.SalesListComposable
 import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
 import com.imecatro.products.data.importing.ProductImportRepositoryImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
+import com.imecatro.products.ui.importing.screens.ProductImportScreen
+import com.imecatro.products.ui.importing.state.ProductImportUiState
 import com.imecatro.products.ui.importing.viewmodel.ProductImportViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -84,5 +91,40 @@ class ProductImportUiTest {
         }
         compose.onNodeWithText(resources.getString(com.imecatro.products.ui.R.string.import_view_products)).performClick()
         compose.onNodeWithText("Imported product list").assertIsDisplayed()
+    }
+
+    @Test fun retryReadsUnreadFilesAndRetriesSavingParsedProducts() {
+        val state = mutableStateOf(ProductImportUiState(error = ProductImportException(ProductImportError.INVALID_FILE)))
+        var reads = 0
+        var imports = 0
+        compose.setContent {
+            PuntroSalesDemoTheme {
+                ProductImportScreen(state.value, {}, { _, _ -> }, { imports++ }, { reads++ }, {})
+            }
+        }
+        val retry = context.getString(com.imecatro.products.ui.R.string.import_retry)
+        compose.onNodeWithText(retry).assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals(0, imports)
+            state.value = ProductImportUiState(loading = true)
+        }
+        compose.onNodeWithContentDescription(context.getString(com.imecatro.products.ui.R.string.import_loading)).assertIsDisplayed()
+        compose.onNodeWithText(retry).assertDoesNotExist()
+
+        compose.runOnIdle {
+            state.value = ProductImportUiState(
+                table = ProductImportTable("products.csv", listOf("Product"), listOf(ProductImportRow(2, listOf("Coffee")))),
+                mapping = mapOf(ProductImportField.NAME to 0),
+                error = IllegalStateException("Database temporarily unavailable")
+            )
+        }
+        compose.onNodeWithText("products.csv").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(com.imecatro.products.ui.R.string.import_action)).assertDoesNotExist()
+        compose.onNodeWithText(retry).assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, reads)
+            assertEquals(1, imports)
+        }
     }
 }

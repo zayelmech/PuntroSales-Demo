@@ -182,6 +182,7 @@
     <string name="import_read_error">No se pudo leer el archivo. Revisa que sea una hoja de cálculo válida y selecciónalo de nuevo.</string>
     <string name="import_action">Importar</string>
     <string name="import_saving">Importando productos…</string>
+    <string name="import_loading">Leyendo archivo de productos…</string>
     <string name="import_retry">Reintentar</string>
     <string name="import_sheet">Hoja: %1$s</string>
     <string name="import_row_count">Filas de productos: %1$d</string>
