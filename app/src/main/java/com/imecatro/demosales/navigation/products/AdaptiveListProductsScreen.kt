@@ -40,7 +40,7 @@ fun ListAndDetailsPane(
     onManagementAction: () -> Unit = {},
     onEditProduct: (Long) -> Unit = {},
     banner: (@Composable () -> Unit)? = null,
-    onImportProducts: () -> Unit = {}
+    onImportProducts: (String) -> Unit = {}
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT

@@ -88,4 +88,6 @@
     <string name="sales_date_cancel">Cancel</string>
     <string name="sales_list_empty">No sales match your filters.</string>
     <string name="import_products_from_file">Import from Excel or CSV</string>
+    <string name="import_unsupported">Unsupported file. Select an .xlsx, .xls or .csv file.</string>
+    <string name="import_read_error">Could not read the file. Check that it is a valid spreadsheet and select it again.</string>
 </resources>

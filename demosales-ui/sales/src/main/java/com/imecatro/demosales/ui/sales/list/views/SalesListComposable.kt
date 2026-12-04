@@ -35,6 +35,8 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -65,6 +67,8 @@ import java.time.format.FormatStyle
 import com.imecatro.demosales.ui.sales.list.viewmodel.SalesListViewModel
 import com.imecatro.demosales.ui.theme.LocalCurrencyCode
 import com.imecatro.demosales.ui.theme.common.SearchTopBar
+import com.imecatro.demosales.ui.theme.common.SpreadsheetPickerError
+import com.imecatro.demosales.ui.theme.common.rememberSpreadsheetPicker
 import com.imecatro.demosales.ui.theme.common.downloadInBackground
 import com.imecatro.demosales.ui.theme.common.formatAsCurrency
 import com.imecatro.demosales.ui.theme.common.open
@@ -96,6 +100,7 @@ fun SalesListComposable(
     selectedDateRange: SalesDateRange? = null,
     onDateFilterChange: (SalesDateRange?) -> Unit = {},
     hasNoProducts: Boolean = false,
+    snackbarHostState: SnackbarHostState? = null,
     onImportProducts: () -> Unit = {}
 ) {
 
@@ -109,7 +114,7 @@ fun SalesListComposable(
 
     var showFilters by remember { mutableStateOf(false) }
 
-    Scaffold(floatingActionButton = {
+    Scaffold(snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } }, floatingActionButton = {
 
 
         FloatingActionButton(
@@ -333,13 +338,13 @@ private val fakelist = listOf(
 fun SalesListComposableStateImpl(
     salesListViewModel: SalesListViewModel,
     onOpenFulfillmentPlan: () -> Unit = {},
-    hasNoProducts: Boolean = false,
-    onImportProducts: () -> Unit = {},
+    onImportProducts: (String) -> Unit = {},
     onNavigate: (Long?) -> Unit
 ) {
 
     //List
     val listUiState by salesListViewModel.salesListUiState.collectAsStateWithLifecycle()
+    val hasNoProducts by salesListViewModel.hasNoProducts.collectAsStateWithLifecycle()
     // Filters
     val statusFilterUiState by salesListViewModel.statusFilterState.collectAsState()
     val selectedDateRange by salesListViewModel.dateFilter.collectAsStateWithLifecycle()
@@ -353,6 +358,19 @@ fun SalesListComposableStateImpl(
     var showGraph by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val unsupportedFileMessage = stringResource(R.string.import_unsupported)
+    val unreadableFileMessage = stringResource(R.string.import_read_error)
+    val launchImportPicker = rememberSpreadsheetPicker(
+        onDocumentSelected = onImportProducts,
+        onError = { error ->
+            val message = when (error) {
+                SpreadsheetPickerError.UNSUPPORTED_FILE -> unsupportedFileMessage
+                SpreadsheetPickerError.UNREADABLE_FILE -> unreadableFileMessage
+            }
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        }
+    )
 
     val searchQuery by salesListViewModel.searchQuery.collectAsStateWithLifecycle()
 
@@ -381,8 +399,9 @@ fun SalesListComposableStateImpl(
         searchQuery = searchQuery,
         onSearchQueryChange = { salesListViewModel.onSearchQueryChange(it) },
         onOpenFulfillmentPlan = onOpenFulfillmentPlan,
-        hasNoProducts = hasNoProducts,
-        onImportProducts = onImportProducts
+        hasNoProducts = hasNoProducts == true,
+        snackbarHostState = snackbarHostState,
+        onImportProducts = launchImportPicker
     )
 
     LaunchedEffect(reportState) {

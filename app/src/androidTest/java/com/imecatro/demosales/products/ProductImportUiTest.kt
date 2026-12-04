@@ -1,11 +1,19 @@
 package com.imecatro.demosales.products
 
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.content.FileProvider
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -19,6 +27,8 @@ import com.imecatro.demosales.domain.products.usecases.*
 import com.imecatro.demosales.ui.sales.list.model.SaleOnListUiModel
 import com.imecatro.demosales.ui.sales.list.views.SalesListComposable
 import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
+import com.imecatro.demosales.ui.theme.common.SpreadsheetPickerError
+import com.imecatro.demosales.ui.theme.common.rememberSpreadsheetPicker
 import com.imecatro.products.data.importing.ProductImportRepositoryImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreen
@@ -125,6 +135,60 @@ class ProductImportUiTest {
         compose.runOnIdle {
             assertEquals(1, reads)
             assertEquals(1, imports)
+        }
+    }
+
+    @Test fun pickerAcceptsSpreadsheetsRejectsOtherFilesAndIgnoresCancellation() {
+        val csv = File(context.cacheDir, "picker-products.CSV").apply { writeText("Name\nCoffee") }
+        val txt = File(context.cacheDir, "picker-unsupported.txt").apply { writeText("Unsupported file") }
+        val csvUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", csv)
+        val txtUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", txt)
+        var selectedUri: Uri? = csvUri
+        val selectedDocuments = mutableStateOf(emptyList<String>())
+        val errors = mutableStateOf(emptyList<SpreadsheetPickerError>())
+        val registry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?
+            ) {
+                dispatchResult(requestCode, selectedUri)
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                    val launch = rememberSpreadsheetPicker(
+                        onDocumentSelected = { selectedDocuments.value += it },
+                        onError = { errors.value += it }
+                    )
+                    Button(onClick = launch) { Text("Select spreadsheet") }
+                }
+            }
+            compose.onNodeWithText("Select spreadsheet").performClick()
+            compose.waitUntil(5_000) { selectedDocuments.value.size == 1 }
+            compose.runOnIdle {
+                assertEquals(listOf(csvUri.toString()), selectedDocuments.value)
+                assertTrue(errors.value.isEmpty())
+                selectedUri = txtUri
+            }
+            compose.onNodeWithText("Select spreadsheet").performClick()
+            compose.waitUntil(5_000) { errors.value.size == 1 }
+            compose.runOnIdle {
+                assertEquals(listOf(SpreadsheetPickerError.UNSUPPORTED_FILE), errors.value)
+                assertEquals(1, selectedDocuments.value.size)
+                selectedUri = null
+            }
+            compose.onNodeWithText("Select spreadsheet").performClick()
+            compose.runOnIdle {
+                assertEquals(1, selectedDocuments.value.size)
+                assertEquals(1, errors.value.size)
+            }
+        } finally {
+            csv.delete()
+            txt.delete()
         }
     }
 }

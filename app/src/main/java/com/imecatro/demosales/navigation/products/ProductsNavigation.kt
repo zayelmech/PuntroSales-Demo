@@ -47,7 +47,6 @@ import com.imecatro.products.ui.details.viewmodels.ProductsDetailsViewModel
 import com.imecatro.products.ui.details.views.DetailsComposableStateImpl
 import com.imecatro.products.ui.update.viewmodel.UpdateProductViewModel
 import com.imecatro.products.ui.update.views.UpdateProductComposableStateImpl
-import com.imecatro.products.ui.importing.components.ProductImportEntryPoint
 import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
 import kotlinx.coroutines.launch
 
@@ -69,26 +68,21 @@ inline fun <reified T : Any> NavGraphBuilder.productsNavigation(
 
 
         composable<ProductsDestinations.ListAndDetails> {
-            ProductImportEntryPoint(
-                onDocumentSelected = { navController.navigate(ProductsDestinations.Import(it)) },
-                viewModel = hiltViewModel()
-            ) { launchPicker, _ ->
-                ListAndDetailsPane(
-                    onImportProducts = launchPicker,
-                    banner = banner,
-                    onAddProduct = {
-                        navController.navigate(ProductsDestinations.Add)
-                    }, onCreateCatalog = { ids ->
-                        navController.navigate(CatalogDestinations.CatalogMaker(ids))
-                    },
-                    onManagementAction = {
-                        navController.navigate(CatalogDestinations.Management)
-                    },
-                    onEditProduct = { id ->
-                        navController.navigate(ProductsDestinations.Edit(id))
-                    }
-                )
-            }
+            ListAndDetailsPane(
+                onImportProducts = { uri -> navController.navigate(ProductsDestinations.Import(uri)) },
+                banner = banner,
+                onAddProduct = {
+                    navController.navigate(ProductsDestinations.Add)
+                }, onCreateCatalog = { ids ->
+                    navController.navigate(CatalogDestinations.CatalogMaker(ids))
+                },
+                onManagementAction = {
+                    navController.navigate(CatalogDestinations.Management)
+                },
+                onEditProduct = { id ->
+                    navController.navigate(ProductsDestinations.Edit(id))
+                }
+            )
         }
         composable<ProductsDestinations.Import> { entry ->
             val args = entry.toRoute<ProductsDestinations.Import>()
