@@ -33,18 +33,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.imecatro.demosales.domain.products.model.ProductImportError
-import com.imecatro.demosales.domain.products.model.ProductImportException
 import com.imecatro.demosales.domain.products.model.ProductImportField
 import com.imecatro.demosales.domain.products.model.ProductImportRow
 import com.imecatro.demosales.domain.products.model.ProductImportTable
 import com.imecatro.demosales.ui.theme.LocalCurrencyCode
 import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
+import com.imecatro.demosales.ui.theme.architect.error
+import com.imecatro.demosales.ui.theme.architect.isLoading
 import com.imecatro.products.ui.R
 import com.imecatro.products.ui.importing.components.ImportFieldSelector
 import com.imecatro.products.ui.importing.components.ProductImportErrorState
 import com.imecatro.products.ui.importing.components.ProductImportLoadingState
-import com.imecatro.products.ui.importing.components.importFieldLabel
 import com.imecatro.products.ui.importing.state.ProductImportUiState
 import com.imecatro.products.ui.importing.viewmodel.ProductImportViewModel
 
@@ -55,11 +54,11 @@ fun ProductImportScreenImpl(
     onBack: () -> Unit,
     onViewProducts: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = LocalCurrencyCode.current
     LaunchedEffect(documentUri) { viewModel.load(documentUri) }
     // Consume system Back during the transaction, matching the disabled toolbar button.
-    BackHandler(enabled = state.importing) { }
+    BackHandler(enabled = state.isImporting) { }
     // From success, open the updated product list even when import was started from Sales.
     BackHandler(enabled = state.result != null, onBack = onViewProducts)
     ProductImportScreen(state, onBack, viewModel::match, { viewModel.import(currency) },
@@ -76,6 +75,7 @@ fun ProductImportScreen(
     onRetry: () -> Unit,
     onViewProducts: () -> Unit
 ) {
+    val error = state.error
     state.result?.let { result ->
         ProductImportSuccessScreen(result, onViewProducts)
         return
@@ -83,30 +83,30 @@ fun ProductImportScreen(
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.import_title)) }, navigationIcon = {
-                IconButton(onClick = onBack, enabled = !state.importing) {
+                IconButton(onClick = onBack, enabled = !state.isImporting) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.import_back))
                 }
             })
         },
         bottomBar = {
-            if (state.table != null && state.error == null) {
+            if (state.table != null && error == null) {
                 Surface(tonalElevation = 3.dp) {
-                    Button(onClick = onImport, enabled = !state.importing && ProductImportField.NAME in state.mapping,
+                    Button(onClick = onImport, enabled = !state.isLoading && ProductImportField.NAME in state.mapping,
                         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                        if (state.importing) {
+                        if (state.isImporting) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(12.dp))
                         }
-                        Text(stringResource(if (state.importing) R.string.import_saving else R.string.import_action))
+                        Text(stringResource(if (state.isImporting) R.string.import_saving else R.string.import_action))
                     }
                 }
             }
         }
     ) { padding ->
         when {
-            state.loading -> ProductImportLoadingState(Modifier.fillMaxSize().padding(padding))
-            state.error != null && state.table == null -> ProductImportErrorState(
-                message = importErrorMessage(state.error),
+            state.isReadingFile -> ProductImportLoadingState(Modifier.fillMaxSize().padding(padding))
+            error != null && state.table == null -> ProductImportErrorState(
+                message = error.message,
                 onRetry = onRetry,
                 modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp)
             )
@@ -115,13 +115,13 @@ fun ProductImportScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                state.error?.let { error ->
+                error?.let { error ->
                     item {
                         ProductImportErrorState(
-                            message = importErrorMessage(error),
+                            message = error.message,
                             onRetry = onImport,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            retryEnabled = !state.importing && ProductImportField.NAME in state.mapping
+                            retryEnabled = !state.isLoading && ProductImportField.NAME in state.mapping
                         )
                     }
                 }
@@ -136,26 +136,11 @@ fun ProductImportScreen(
                         Text(stringResource(R.string.import_identity_help), style = MaterialTheme.typography.bodySmall)
                     }
                     items(ProductImportField.entries, key = { it.name }) { field ->
-                        ImportFieldSelector(field, table, state.mapping[field], !state.importing) { onMatch(field, it) }
+                        ImportFieldSelector(field, table, state.mapping[field], !state.isImporting) { onMatch(field, it) }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun importErrorMessage(error: Throwable): String {
-    if (error !is ProductImportException) return stringResource(R.string.import_save_error)
-    return when (error.reason) {
-        ProductImportError.UNSUPPORTED_FILE -> stringResource(R.string.import_unsupported)
-        ProductImportError.INVALID_FILE -> stringResource(R.string.import_read_error)
-        ProductImportError.EMPTY_FILE -> stringResource(R.string.import_empty)
-        ProductImportError.FILE_TOO_LARGE -> stringResource(R.string.import_too_large)
-        ProductImportError.INVALID_MAPPING -> stringResource(R.string.import_mapping_error)
-        ProductImportError.MISSING_NAME -> stringResource(R.string.import_missing_name, error.row ?: 0)
-        ProductImportError.INVALID_NUMBER -> stringResource(R.string.import_invalid_number, error.row ?: 0, importFieldLabel(error.field ?: ProductImportField.PRICE))
-        ProductImportError.AMBIGUOUS_PRODUCT -> stringResource(R.string.import_ambiguous)
     }
 }
 
@@ -175,20 +160,20 @@ private fun ProductImportScreenDarkPreview() {
 @Preview(name = "Leyendo archivo", showBackground = true, locale = "es", device = "spec:width=411dp,height=891dp")
 @Composable
 private fun ProductImportLoadingPreview() {
-    ProductImportPreview(ProductImportUiState(loading = true))
+    ProductImportPreview(ProductImportUiState(isReadingFile = true))
 }
 
 @Preview(name = "Leyendo archivo — oscuro", showBackground = true, locale = "es",
     device = "spec:width=411dp,height=891dp", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ProductImportLoadingDarkPreview() {
-    ProductImportPreview(ProductImportUiState(loading = true))
+    ProductImportPreview(ProductImportUiState(isReadingFile = true))
 }
 
 @Preview(name = "Importando", showBackground = true, locale = "es", device = "spec:width=411dp,height=891dp")
 @Composable
 private fun ProductImportSavingPreview() {
-    ProductImportPreview(previewProductImportState().copy(importing = true))
+    ProductImportPreview(previewProductImportState().copy(isImporting = true))
 }
 
 @Preview(name = "Nombre sin relacionar", showBackground = true, locale = "es", device = "spec:width=411dp,height=891dp")
@@ -202,21 +187,21 @@ private fun ProductImportMissingNamePreview() {
 @Composable
 private fun ProductImportValidationErrorPreview() {
     ProductImportPreview(previewProductImportState(invalidPrice = true).copy(
-        error = ProductImportException(ProductImportError.INVALID_NUMBER, row = 3, field = ProductImportField.PRICE)
+        errorMessage = stringResource(R.string.import_invalid_number, 3, stringResource(R.string.import_field_price))
     ))
 }
 
 @Preview(name = "Error al leer archivo", showBackground = true, locale = "es", device = "spec:width=411dp,height=891dp")
 @Composable
 private fun ProductImportReadErrorPreview() {
-    ProductImportPreview(ProductImportUiState(error = ProductImportException(ProductImportError.INVALID_FILE)))
+    ProductImportPreview(ProductImportUiState(errorMessage = stringResource(R.string.import_read_error)))
 }
 
 @Preview(name = "Error al leer archivo — oscuro", showBackground = true, locale = "es",
     device = "spec:width=411dp,height=891dp", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ProductImportReadErrorDarkPreview() {
-    ProductImportPreview(ProductImportUiState(error = ProductImportException(ProductImportError.INVALID_FILE)))
+    ProductImportPreview(ProductImportUiState(errorMessage = stringResource(R.string.import_read_error)))
 }
 
 @Composable

@@ -12,8 +12,6 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.imecatro.demosales.datasource.AppRoomDatabase
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
-import com.imecatro.demosales.domain.products.model.ProductImportError
-import com.imecatro.demosales.domain.products.model.ProductImportException
 import com.imecatro.demosales.domain.products.model.ProductImportField
 import com.imecatro.demosales.domain.products.model.ProductImportRow
 import com.imecatro.demosales.domain.products.model.ProductImportTable
@@ -25,6 +23,7 @@ import com.imecatro.products.data.importing.ProductImportRepositoryImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreen
 import com.imecatro.products.ui.importing.state.ProductImportUiState
+import com.imecatro.products.ui.importing.mappers.ProductImportErrorMapper
 import com.imecatro.products.ui.importing.viewmodel.ProductImportViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -69,7 +68,8 @@ class ProductImportUiTest {
         val repository = ProductImportRepositoryImpl(context.contentResolver, db, db.productsRoomDao(), db.categoriesRoomDao())
         val coroutines = object : CoroutineProvider { override val io = Dispatchers.IO; override val main = Dispatchers.Main }
         val vm = ProductImportViewModel(ReadProductImportUseCase(repository, coroutines), SuggestProductImportMappingUseCase(),
-            ImportProductsUseCase(repository, coroutines), SavedStateHandle())
+            ImportProductsUseCase(repository, coroutines), SavedStateHandle(), coroutines,
+            ProductImportErrorMapper { resource, args -> context.getString(resource, *args) })
         store.put("import", vm)
         val selected = File(context.cacheDir, "import-ui.csv").apply { writeText("Id,Product,Price,Unit,Stock\ninvalid,Coffee,12.5,pz,6") }.also { file = it }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", selected).toString()
@@ -81,9 +81,9 @@ class ProductImportUiTest {
             }
         }
         val resources = context.resources
-        compose.waitUntil(10_000) { vm.state.value.table != null }
+        compose.waitUntil(10_000) { vm.uiState.value.table != null }
         compose.onNodeWithText(resources.getString(com.imecatro.products.ui.R.string.import_action)).assertIsEnabled().performClick()
-        compose.waitUntil(10_000) { vm.state.value.result != null }
+        compose.waitUntil(10_000) { vm.uiState.value.result != null }
         compose.onNodeWithText(resources.getString(com.imecatro.products.ui.R.string.import_done)).assertIsDisplayed()
         runBlocking(Dispatchers.IO) {
             assertEquals(1, db.productsRoomDao().countProducts())
@@ -94,7 +94,7 @@ class ProductImportUiTest {
     }
 
     @Test fun retryReadsUnreadFilesAndRetriesSavingParsedProducts() {
-        val state = mutableStateOf(ProductImportUiState(error = ProductImportException(ProductImportError.INVALID_FILE)))
+        val state = mutableStateOf(ProductImportUiState(errorMessage = context.getString(com.imecatro.products.ui.R.string.import_read_error)))
         var reads = 0
         var imports = 0
         compose.setContent {
@@ -107,7 +107,7 @@ class ProductImportUiTest {
         compose.runOnIdle {
             assertEquals(1, reads)
             assertEquals(0, imports)
-            state.value = ProductImportUiState(loading = true)
+            state.value = ProductImportUiState(isReadingFile = true)
         }
         compose.onNodeWithContentDescription(context.getString(com.imecatro.products.ui.R.string.import_loading)).assertIsDisplayed()
         compose.onNodeWithText(retry).assertDoesNotExist()
@@ -116,7 +116,7 @@ class ProductImportUiTest {
             state.value = ProductImportUiState(
                 table = ProductImportTable("products.csv", listOf("Product"), listOf(ProductImportRow(2, listOf("Coffee")))),
                 mapping = mapOf(ProductImportField.NAME to 0),
-                error = IllegalStateException("Database temporarily unavailable")
+                errorMessage = context.getString(com.imecatro.products.ui.R.string.import_save_error)
             )
         }
         compose.onNodeWithText("products.csv").assertIsDisplayed()
