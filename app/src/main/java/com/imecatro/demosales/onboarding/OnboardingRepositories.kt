@@ -6,6 +6,21 @@ import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.model.SaleDomainModel
 import kotlinx.coroutines.flow.first
+import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.demosales.domain.products.model.ProductImportField
+import com.imecatro.demosales.domain.products.model.ProductImportResult
+
+class OnboardingProductImportRepository(
+    private val delegate: ProductImportRepository,
+    private val store: OnboardingStore,
+    private val products: ProductsRepository
+) : ProductImportRepository by delegate {
+    override suspend fun importProducts(products: List<ProductDomainModel>, fields: Set<ProductImportField>): ProductImportResult {
+        val result = delegate.importProducts(products, fields)
+        store.productsSaved(this.products.countProducts())
+        return result
+    }
+}
 
 // Decorate existing domain contracts at the app composition root. Feature UI and
 // data modules never depend on onboarding, and failed writes never earn a milestone.

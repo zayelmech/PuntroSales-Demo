@@ -28,10 +28,12 @@ android {
 }
 
 dependencies {
+    implementation(libs.jxl)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(project(":demosales-domain:products"))
+    implementation(project(":demosales-domain:core"))
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

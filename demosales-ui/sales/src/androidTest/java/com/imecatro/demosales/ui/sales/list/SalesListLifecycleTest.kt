@@ -18,6 +18,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
+import com.imecatro.demosales.domain.products.model.ProductsQuery
+import com.imecatro.demosales.domain.products.repository.ProductsPagingRepository
 import com.imecatro.demosales.domain.sales.details.DetailsSaleRepository
 import com.imecatro.demosales.domain.sales.details.SaleDetailsDomainModel
 import com.imecatro.demosales.domain.sales.list.model.SaleOnListDomainModel
@@ -73,7 +75,12 @@ class SalesListLifecycleTest {
         val vm = SalesListViewModel(
             GetAllSalesUseCase(repository), coroutines,
             ExportSalesReportUseCase(repository, files, coroutines),
-            ExportProductsFromSaleUseCase(details, files, coroutines), GetSalesMetricsUseCase(repository)
+            ExportProductsFromSaleUseCase(details, files, coroutines), GetSalesMetricsUseCase(repository),
+            productsRepository = object : ProductsPagingRepository {
+                override fun getProductsPaged(query: ProductsQuery) = error("Unused")
+                override suspend fun getMatchingIds(query: ProductsQuery) = error("Unused")
+                override fun observeCount(query: ProductsQuery) = flow { emit(1) }
+            }
         )
         val store = ViewModelStore().apply { put("sales", vm) }
         val owner = object : LifecycleOwner {

@@ -1,5 +1,6 @@
 package com.imecatro.demosales.di
 
+import android.content.Context
 import com.imecatro.demosales.data.clients.datasource.ClientsDao
 import com.imecatro.demosales.data.clients.repository.ClientsRepositoryImpl
 import com.imecatro.demosales.data.sales.add.repository.AddSaleRepositoryImpl
@@ -23,6 +24,10 @@ import com.imecatro.products.data.repository.ProductsRepositoryImpl
 import com.imecatro.demosales.onboarding.OnboardingStore
 import com.imecatro.demosales.onboarding.OnboardingProductsRepository
 import com.imecatro.demosales.onboarding.OnboardingSalesRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.products.data.importing.ProductImportRepositoryImpl
+import com.imecatro.demosales.onboarding.OnboardingProductImportRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,6 +43,18 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 class RepositoryModule {
+    @Provides
+    fun provideProductImportRepository(
+        @ApplicationContext context: Context,
+        database: AppRoomDatabase,
+        dao: ProductsDao,
+        categories: CategoriesDao,
+        onboarding: OnboardingStore,
+        products: ProductsRepository
+    ): ProductImportRepository = OnboardingProductImportRepository(
+        ProductImportRepositoryImpl(context.contentResolver, database, dao, categories), onboarding, products
+    )
+
 
     @Provides
     @Singleton

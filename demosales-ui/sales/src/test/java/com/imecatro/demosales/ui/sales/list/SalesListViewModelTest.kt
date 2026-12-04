@@ -2,6 +2,8 @@ package com.imecatro.demosales.ui.sales.list
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
+import com.imecatro.demosales.domain.products.model.ProductsQuery
+import com.imecatro.demosales.domain.products.repository.ProductsPagingRepository
 import com.imecatro.demosales.domain.sales.details.DetailsSaleRepository
 import com.imecatro.demosales.domain.sales.details.SaleDetailsDomainModel
 import com.imecatro.demosales.domain.sales.list.model.SaleOnListDomainModel
@@ -42,6 +44,13 @@ class SalesListViewModelTest {
         override fun getAllSales() = sales.onStart { delay(subscriptionDelayMillis) }
         override suspend fun getSalesWithIds(ids: List<Long>): List<SaleDomainModel> = error("Unused")
     }
+    private val productCount = MutableStateFlow(0)
+    private var productCountQuery: ProductsQuery? = null
+    private val productsRepository = object : ProductsPagingRepository {
+        override fun getProductsPaged(query: ProductsQuery) = error("Unused")
+        override suspend fun getMatchingIds(query: ProductsQuery) = error("Unused")
+        override fun observeCount(query: ProductsQuery) = productCount.also { productCountQuery = query }
+    }
     private val details = object : DetailsSaleRepository {
         override suspend fun getSaleDetailsById(id: Long): SaleDetailsDomainModel = error("Unused")
         override suspend fun updateSaleStatusWithId(id: Long, status: OrderStatus): Unit = error("Unused")
@@ -61,7 +70,7 @@ class SalesListViewModelTest {
         }
         return SalesListViewModel(GetAllSalesUseCase(repository), coroutines,
             ExportSalesReportUseCase(repository, files, coroutines),
-            ExportProductsFromSaleUseCase(details, files, coroutines), GetSalesMetricsUseCase(repository))
+            ExportProductsFromSaleUseCase(details, files, coroutines), GetSalesMetricsUseCase(repository), productsRepository)
     }
 
     private fun TestScope.observe(): SalesListViewModel {
@@ -69,6 +78,26 @@ class SalesListViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.salesListUiState.collect() }
         advanceUntilIdle()
         return vm
+    }
+
+    @Test fun `import availability waits for the catalog and ignores sales filters`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        assertNull(vm.hasNoProducts.value)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.hasNoProducts.collect() }
+        advanceUntilIdle()
+        assertEquals(true, vm.hasNoProducts.value)
+        assertEquals(ProductsQuery(), productCountQuery)
+        productCount.value = 4
+        advanceUntilIdle()
+        assertEquals(false, vm.hasNoProducts.value)
+        vm.onSearchQueryChange("no sale matches")
+        vm.onDateFilterChange(SalesDateRange(day))
+        advanceUntilIdle()
+        assertEquals(false, vm.hasNoProducts.value)
+        assertEquals(ProductsQuery(), productCountQuery)
+        productCount.value = 0
+        advanceUntilIdle()
+        assertEquals(true, vm.hasNoProducts.value)
     }
 
     @Test fun `all dates is default and clearing date restores full list`() = runTest(dispatcher) {

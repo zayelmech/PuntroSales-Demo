@@ -1,5 +1,10 @@
 package com.imecatro.demosales.di
 
+import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.demosales.domain.products.usecases.ReadProductImportUseCase
+import com.imecatro.demosales.domain.products.usecases.SuggestProductImportMappingUseCase
+import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
+
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
@@ -39,6 +44,17 @@ import kotlinx.coroutines.CoroutineDispatcher
 @Module
 @InstallIn(ViewModelComponent::class)
 object ProductsUseCases {
+    @Provides
+    fun providesReadProductImport(repository: ProductImportRepository, coroutines: CoroutineProvider) =
+        ReadProductImportUseCase(repository, coroutines)
+
+    @Provides
+    fun providesSuggestProductImportMapping() = SuggestProductImportMappingUseCase()
+
+    @Provides
+    fun providesImportProducts(repository: ProductImportRepository, coroutines: CoroutineProvider) =
+        ImportProductsUseCase(repository, coroutines)
+
 
     @Provides
     fun providesGetAllProductsUseCase(productsRepository: ProductsRepository) =

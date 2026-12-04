@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
+import com.imecatro.demosales.domain.products.model.ProductsQuery
+import com.imecatro.demosales.domain.products.repository.ProductsPagingRepository
 import com.imecatro.demosales.domain.sales.list.model.SalesMetricsDomainModel
 import com.imecatro.demosales.domain.sales.list.usecases.ExportProductsFromSaleUseCase
 import com.imecatro.demosales.domain.sales.list.usecases.ExportSalesReportUseCase
@@ -45,7 +47,16 @@ class SalesListViewModel @Inject constructor(
     private val exportSalesReportUseCase: ExportSalesReportUseCase,
     private val exportProductsFromSaleUseCase: ExportProductsFromSaleUseCase,
     private val getSalesMetricsUseCase: GetSalesMetricsUseCase,
+    productsRepository: ProductsPagingRepository,
 ) : ViewModel() {
+
+    // Wait for the unfiltered catalog count before offering the empty-catalog import action.
+    val hasNoProducts: StateFlow<Boolean?> = productsRepository.observeCount(ProductsQuery())
+        .map<Int, Boolean?> { it == 0 }
+        .distinctUntilChanged()
+        .catch { emit(null) }
+        .flowOn(coroutineProvider.io)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _reportState = MutableStateFlow(ExportSalesReportInput())
 

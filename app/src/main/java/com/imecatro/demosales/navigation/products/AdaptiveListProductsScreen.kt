@@ -39,7 +39,8 @@ fun ListAndDetailsPane(
     onCreateCatalog: (List<Long>) -> Unit = {},
     onManagementAction: () -> Unit = {},
     onEditProduct: (Long) -> Unit = {},
-    banner: (@Composable () -> Unit)? = null
+    banner: (@Composable () -> Unit)? = null,
+    onImportProducts: (String) -> Unit = {}
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -64,6 +65,7 @@ fun ListAndDetailsPane(
                 ListOfProductsStateImpl(
                     productsViewModel = hiltViewModel(),
                     banner = banner,
+                    onImportProducts = onImportProducts,
                     onCreateCatalog = onCreateCatalog,
                     onManagementAction = onManagementAction,
                     onCategoriesNav = {

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +46,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,6 +84,8 @@ import androidx.compose.ui.unit.dp
 import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
 import com.imecatro.demosales.ui.theme.architect.UiStateHandler
 import com.imecatro.demosales.ui.theme.common.SearchTopBar
+import com.imecatro.demosales.ui.theme.common.SpreadsheetPickerError
+import com.imecatro.demosales.ui.theme.common.rememberSpreadsheetPicker
 import com.imecatro.demosales.ui.theme.common.download
 import com.imecatro.demosales.ui.theme.common.open
 import com.imecatro.demosales.ui.theme.common.share
@@ -121,10 +126,12 @@ fun ListOfProducts(
     onCardClicked: (Long?) -> Unit = {},
     onNavigateAction: () -> Unit = {},
     onGenerateSampleData: () -> Unit = {},
+    onImportProducts: () -> Unit = {},
     isCatalogPublished: Boolean = false,
     onManagementAction: () -> Unit = {},
     pagingItems: LazyPagingItems<ProductUiModel>? = null,
     selectedIds: Set<Long> = emptySet(),
+    snackbarHostState: SnackbarHostState? = null,
     banner: (@Composable () -> Unit)? = null,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -156,6 +163,7 @@ fun ListOfProducts(
     }
 
     Scaffold(
+        snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
         // Scaffold measures this slot separately, reserves its height for the list,
         // and places floating actions above it. Empty content consumes no space.
         bottomBar = {
@@ -204,6 +212,9 @@ fun ListOfProducts(
                             onSearchAction = { onSearchProduct(text) },
                             onClearSearchBar = { text = ""; onSearchProduct("") },
                             extraActions = {
+                                IconButton(onClick = onImportProducts) {
+                                    Icon(Icons.Default.FileUpload, stringResource(R.string.import_products_from_file))
+                                }
                                 IconButton(onClick = { showFilters = !showFilters }) {
                                     Icon(
                                         painter = painterResource(R.drawable.filter_sorting),
@@ -519,9 +530,23 @@ fun ListOfProductsStateImpl(
     onCreateCatalog: (List<Long>) -> Unit = {},
     onManagementAction: () -> Unit = {},
     banner: (@Composable () -> Unit)? = null,
+    onImportProducts: (String) -> Unit = {},
     onNavigateAction: (Long?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val unsupportedFileMessage = stringResource(R.string.import_unsupported)
+    val unreadableFileMessage = stringResource(R.string.import_read_error)
+    val launchImportPicker = rememberSpreadsheetPicker(
+        onDocumentSelected = onImportProducts,
+        onError = { error ->
+            val message = when (error) {
+                SpreadsheetPickerError.UNSUPPORTED_FILE -> unsupportedFileMessage
+                SpreadsheetPickerError.UNREADABLE_FILE -> unreadableFileMessage
+            }
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        }
+    )
 
     val productsList = productsViewModel.productsList.collectAsLazyPagingItems()
     val uiState by productsViewModel.uiState.collectAsStateWithLifecycle()
@@ -533,6 +558,8 @@ fun ListOfProductsStateImpl(
     val selectedIds = remember(uiState.idsSelected) { uiState.idsSelected.toHashSet() }
     val showOptions = uiState.enableSelection || selectedIds.isNotEmpty()
     ListOfProducts(
+        onImportProducts = launchImportPicker,
+        snackbarHostState = snackbarHostState,
         banner = banner,
         pagingItems = productsList,
         selectedIds = selectedIds,
