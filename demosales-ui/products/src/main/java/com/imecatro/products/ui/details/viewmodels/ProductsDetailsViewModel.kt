@@ -2,6 +2,7 @@ package com.imecatro.products.ui.details.viewmodels
 
 import androidx.lifecycle.viewModelScope
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
+import com.imecatro.demosales.domain.products.usecases.DeleteProductByIdUseCase
 import com.imecatro.demosales.domain.products.usecases.ExportStockHistoryCsvUseCase
 import com.imecatro.demosales.ui.theme.architect.BaseViewModel
 import com.imecatro.products.ui.details.mappers.toUiModel
@@ -18,6 +19,7 @@ class ProductsDetailsViewModel @AssistedInject constructor(
     @Assisted("productId") private var productId: Long,
     private val productsRepository: ProductsRepository,
     private val exportStockHistoryCsvUseCase: ExportStockHistoryCsvUseCase,
+    private val deleteProduct: DeleteProductByIdUseCase,
 ) : BaseViewModel<ProductDetailsUiModel>(ProductDetailsUiModel.idle) {
 
 
@@ -60,8 +62,8 @@ class ProductsDetailsViewModel @AssistedInject constructor(
     }
 
     fun onDeleteAction() {
-        viewModelScope.launch(Dispatchers.IO) {
-            productsRepository.deleteProductById(productId)
+        viewModelScope.launch {
+            deleteProduct(productId)
             updateState { copy(productDeleted = true) }
         }
     }

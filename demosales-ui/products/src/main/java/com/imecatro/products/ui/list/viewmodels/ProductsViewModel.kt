@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.imecatro.demosales.domain.products.model.ProductDomainModel
 import com.imecatro.demosales.domain.products.model.ProductStockDomainModel
-import com.imecatro.demosales.domain.products.repository.ProductsRepository
+import com.imecatro.demosales.domain.products.usecases.AddNewProductUseCase
 import com.imecatro.demosales.domain.products.usecases.ExportProductsCsvUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllCategoriesUseCase
 import com.imecatro.demosales.domain.products.usecases.IsCatalogPublishedUseCase
@@ -40,7 +40,7 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ProductsViewModel @Inject constructor(
-    private val productsRepository: ProductsRepository,
+    private val addNewProduct: AddNewProductUseCase,
     private val pagingRepository: ProductsPagingRepository,
     private val getAllCategoriesUseCase: GetAllCategoriesUseCase,
     private val exportProductsCsvUseCase: ExportProductsCsvUseCase,
@@ -201,7 +201,15 @@ class ProductsViewModel @Inject constructor(
                 barcode = "456789123"
             )
         )
-        samples.forEach { productsRepository.addProduct(it) }
+        for (product in samples) {
+            val result = addNewProduct(product)
+            if (result.id == null) {
+                result.error?.let { message ->
+                    updateState { copy(errorFetchingProducts = ErrorUiModel(message = message)) }
+                }
+                return@launch
+            }
+        }
     }
 
     fun onProcessProducts() = viewModelScope.launch {

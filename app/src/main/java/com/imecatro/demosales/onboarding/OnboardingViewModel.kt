@@ -7,6 +7,7 @@ import com.imecatro.demosales.domain.products.usecases.GetAllProductsUseCase
 import com.imecatro.demosales.domain.products.usecases.IsCatalogPublishedUseCase
 import com.imecatro.demosales.domain.sales.details.GetDetailsOfSaleByIdUseCase
 import com.imecatro.demosales.domain.sales.list.usecases.GetAllSalesUseCase
+import com.imecatro.demosales.domain.sales.model.isSavedOrder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ class OnboardingViewModel @Inject constructor(
             safely {
                 getProducts().collect { products ->
                     mutableProductIds.value = products.mapNotNull { it.id }
-                    store.productsSaved(products.size)
+                    store.recordProductCount(products.size)
                 }
             }
         }
@@ -51,7 +52,7 @@ class OnboardingViewModel @Inject constructor(
                                 safely {
                                     val details = getDetails(sale.id)
                                     if (isSavedOrder(details.status, details.list.isNotEmpty())) {
-                                        store.complete(OnboardingStep.ORDER)
+                                        store.recordSavedOrder()
                                     }
                                 }
                                 if (OnboardingStep.ORDER in progress.value.steps) break
@@ -69,7 +70,6 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             getCatalog.execute(Unit).onSuccess {
                 mutableCatalogPublished.value = it != null
-                if (it != null) store.complete(OnboardingStep.CATALOG)
             }
         }
     }
