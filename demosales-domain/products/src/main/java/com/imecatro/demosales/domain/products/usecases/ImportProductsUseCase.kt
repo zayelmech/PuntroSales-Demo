@@ -2,19 +2,14 @@ package com.imecatro.demosales.domain.products.usecases
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.model.ProductUnit
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
-import com.imecatro.demosales.domain.core.onboarding.recordOnboardingProgress
 import com.imecatro.demosales.domain.products.model.*
 import com.imecatro.demosales.domain.products.repository.ProductImportRepository
-import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 class ImportProductsUseCase(
-    private val productImportRepository: ProductImportRepository,
-    private val productsRepository: ProductsRepository,
-    private val onboardingProgress: OnboardingProgressRecorder,
+    private val repository: ProductImportRepository,
     private val coroutineProvider: CoroutineProvider
 ) {
     suspend fun execute(input: ProductImportInput): Result<ProductImportResult> =
@@ -57,11 +52,7 @@ class ImportProductsUseCase(
                     )
                 }
                 if (products.isEmpty()) throw ProductImportException(ProductImportError.EMPTY_FILE)
-                val result = productImportRepository.importProducts(products, mapping.keys)
-                recordOnboardingProgress {
-                    onboardingProgress.recordProductCount(productsRepository.countProducts())
-                }
-                result
+                repository.importProducts(products, mapping.keys)
             }
         }
 }

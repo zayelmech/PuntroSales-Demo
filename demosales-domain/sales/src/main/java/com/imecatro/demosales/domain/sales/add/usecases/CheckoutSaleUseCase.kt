@@ -1,16 +1,12 @@
 package com.imecatro.demosales.domain.sales.add.usecases
 
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
-import com.imecatro.demosales.domain.core.onboarding.recordOnboardingProgress
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.model.OrderStatus
 import com.imecatro.demosales.domain.sales.model.SaleDomainModel
-import com.imecatro.demosales.domain.sales.model.isSavedOrder
 import kotlinx.coroutines.flow.first
 
 class CheckoutSaleUseCase(
-    private val addSaleRepository: AddSaleRepository,
-    private val onboardingProgress: OnboardingProgressRecorder
+    private val addSaleRepository: AddSaleRepository
 ) {
 
     suspend operator fun invoke(id: Long, sale: CheckoutDomainModel.() -> Unit) {
@@ -26,9 +22,6 @@ class CheckoutSaleUseCase(
             totals = checkout.totals
         )
         addSaleRepository.saveSale(order)
-        if (isSavedOrder(order.status, order.productsList.isNotEmpty())) {
-            recordOnboardingProgress { onboardingProgress.recordSavedOrder() }
-        }
     }
 }
 
