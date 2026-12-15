@@ -50,6 +50,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -537,6 +538,12 @@ fun AddProductComposableStateImpl(
     }
 
     val uiState by addViewModel.uiState.collectAsState()
+    LaunchedEffect(uiState.productSaved) {
+        if (uiState.productSaved) {
+            addViewModel.onProductSaveHandled()
+            onSaveAction()
+        }
+    }
 
     AddProductComposable(
         uri = imageUri,
@@ -561,7 +568,7 @@ fun AddProductComposableStateImpl(
         },
         detailsText = details,
         onDetailsChange = { details = it },
-        buttonSaveState = buttonEnableState,
+        buttonSaveState = buttonEnableState && !uiState.isSavingProduct,
         stock = stock,
         isEditMode = false,
         onBackToList = onBackToList,
@@ -581,7 +588,6 @@ fun AddProductComposableStateImpl(
                         barcode = barcode
                     )
                 )
-                onSaveAction()
             })
 
     if (showAddNewCategory) {

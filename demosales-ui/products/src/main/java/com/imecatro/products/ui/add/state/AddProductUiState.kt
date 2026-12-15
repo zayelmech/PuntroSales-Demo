@@ -7,6 +7,7 @@ import com.imecatro.products.ui.categories.model.CategoryUiModel
 
 data class AddProductUiState(
     val productSaved: Boolean = false,
+    val isSavingProduct: Boolean = false,
 
     val category: String = "",
     val categories: List<CategoryUiModel> = emptyList(),
@@ -18,7 +19,7 @@ data class AddProductUiState(
     val categoriesNames get() = categories.map { it.name }
 
     override fun isFetchingOrProcessingData(): Boolean {
-        return isFetchingCategories
+        return isFetchingCategories || isSavingProduct
     }
 
     override fun getError(): ErrorUiModel? {

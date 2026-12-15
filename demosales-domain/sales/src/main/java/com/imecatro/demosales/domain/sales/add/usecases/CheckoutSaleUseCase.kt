@@ -7,23 +7,21 @@ import kotlinx.coroutines.flow.first
 
 class CheckoutSaleUseCase(
     private val addSaleRepository: AddSaleRepository
-
 ) {
 
     suspend operator fun invoke(id: Long, sale: CheckoutDomainModel.() -> Unit) {
-        val currentSal = addSaleRepository.getCartFlow(id).first()
-        val c = CheckoutDomainModel().apply(sale)
-        addSaleRepository.saveSale(
-            currentSal.copy(
-                status = if (c.tickedPaid) OrderStatus.COMPLETED else OrderStatus.PENDING,
-                clientName = c.client.name?:"",
-                clientAddress = c.client.address?:"",
-                clientId = c.client.id?:0,
-                note = c.note,
-                date = c.date,
-                totals = c.totals
-            )
+        val cart = addSaleRepository.getCartFlow(id).first()
+        val checkout = CheckoutDomainModel().apply(sale)
+        val order = cart.copy(
+            status = if (checkout.tickedPaid) OrderStatus.COMPLETED else OrderStatus.PENDING,
+            clientName = checkout.client.name.orEmpty(),
+            clientAddress = checkout.client.address.orEmpty(),
+            clientId = checkout.client.id ?: 0,
+            note = checkout.note,
+            date = checkout.date,
+            totals = checkout.totals
         )
+        addSaleRepository.saveSale(order)
     }
 }
 

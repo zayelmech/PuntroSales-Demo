@@ -9,6 +9,9 @@ import kotlinx.serialization.Serializable
  * This class uses Type-Safe Navigation with `Serializable` objects.
  */
 sealed class ProductsDestinations {
+    @Serializable
+    data class Import(val documentUri: String)
+
     /** Destination for the product list screen. */
     @Serializable
     object List

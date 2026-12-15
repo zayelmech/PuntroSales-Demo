@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":demosales-domain:core"))
     implementation(project(":demosales-ui:theme"))
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 

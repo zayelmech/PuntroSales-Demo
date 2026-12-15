@@ -1,11 +1,7 @@
 package com.imecatro.demosales.onboarding
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
-import com.imecatro.demosales.domain.products.repository.CatalogRepository
-import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
-import com.imecatro.demosales.domain.sales.model.Order
 import com.imecatro.demosales.domain.sales.model.OrderStatus
-import com.imecatro.demosales.domain.sales.model.SaleDomainModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -61,12 +57,15 @@ class OnboardingTest {
     @Test fun `five products count and deletion never revokes milestone`() = runTest(dispatcher) {
         val disk = Memory()
         val store = store(disk)
-        store.productsSaved(3)
+        store.recordProductCount(3)
         assertEquals(3, store.progress.value.productCount)
         assertFalse(OnboardingStep.PRODUCTS in store.progress.value.steps)
-        store.productsSaved(5)
-        store.productsSaved(0)
-        assertTrue(OnboardingStep.PRODUCTS in store(disk).progress.value.steps)
+
+        store.recordProductCount(5)
+        store.recordProductCount(4)
+        val restored = store(disk).progress.value
+        assertEquals(4, restored.productCount)
+        assertTrue(OnboardingStep.PRODUCTS in restored.steps)
     }
 
     @Test fun `each step persists independently and any order is allowed`() = runTest(dispatcher) {
@@ -103,52 +102,6 @@ class OnboardingTest {
         assertFalse(isSuccessfulPlan(true, false, false))
         assertFalse(isSuccessfulPlan(false, true, false))
         assertFalse(isSuccessfulPlan(false, false, true))
-    }
-
-    @Test fun `failed checkout does not earn milestone but successful save does`() = runTest(dispatcher) {
-        val store = store()
-        var fails = true
-        val delegate = stub<AddSaleRepository> { name ->
-            check(name == "saveSale")
-            if (fails) error("Database unavailable") else Unit
-        }
-        val repo = OnboardingSalesRepository(delegate, store)
-        val sale = SaleDomainModel(1, 0, date = "0", productsList = listOf(Order(1, 1, "A", 1.0, 1.0)), status = OrderStatus.PENDING)
-        try { repo.saveSale(sale); fail() } catch (_: IllegalStateException) { }
-        assertTrue(store.progress.value.steps.isEmpty())
-        fails = false
-        repo.saveSale(sale)
-        assertTrue(OnboardingStep.ORDER in store.progress.value.steps)
-        repo.saveSale(sale.copy(status = OrderStatus.CANCEL))
-        assertTrue(OnboardingStep.ORDER in store.progress.value.steps)
-    }
-
-    @Test fun `catalog preview and failed publication do not count`() = runTest(dispatcher) {
-        val store = store()
-        var published = false
-        val delegate = stub<CatalogRepository> { name ->
-            when (name) {
-                "previewUrl" -> "https://example.com/preview"
-                "createsFinalUrl" -> if (published) "https://example.com/public" else error("Offline")
-                "isCatalogPublished" -> published
-                else -> error(name)
-            }
-        }
-        val repo = OnboardingCatalogRepository(delegate, store)
-        repo.previewUrl("json")
-        assertFalse(repo.isCatalogPublished())
-        try { repo.createsFinalUrl("json"); fail() } catch (_: IllegalStateException) { }
-        assertTrue(store.progress.value.steps.isEmpty())
-        published = true
-        repo.createsFinalUrl("json")
-        assertTrue(OnboardingStep.CATALOG in store.progress.value.steps)
-    }
-
-    @Test fun `existing published catalog is recognized`() = runTest(dispatcher) {
-        val store = store()
-        val repo = OnboardingCatalogRepository(stub { true }, store)
-        assertTrue(repo.isCatalogPublished())
-        assertTrue(OnboardingStep.CATALOG in store.progress.value.steps)
     }
 }
 

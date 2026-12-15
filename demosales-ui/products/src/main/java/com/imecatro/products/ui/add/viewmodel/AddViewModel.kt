@@ -2,8 +2,8 @@ package com.imecatro.products.ui.add.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.imecatro.demosales.analytics.AnalyticsTracker
-import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.AddCategoryUseCase
+import com.imecatro.demosales.domain.products.usecases.AddNewProductUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllCategoriesUseCase
 import com.imecatro.demosales.domain.products.usecases.GetListOfUnitsUseCase
 import com.imecatro.demosales.ui.theme.architect.BaseViewModel
@@ -12,13 +12,12 @@ import com.imecatro.products.ui.add.model.AddProductUiModel
 import com.imecatro.products.ui.add.state.AddProductUiState
 import com.imecatro.products.ui.categories.mappers.toCategoryUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AddViewModel @Inject constructor(
-    private val productsRepository: ProductsRepository,
+    private val addNewProduct: AddNewProductUseCase,
     private val getAllCategoriesUseCase: GetAllCategoriesUseCase,
     private val addCategoryUseCase: AddCategoryUseCase,
     private val getListOfUnitsUseCase: GetListOfUnitsUseCase,
@@ -26,11 +25,20 @@ class AddViewModel @Inject constructor(
 ) : BaseViewModel<AddProductUiState>(AddProductUiState.idle) {
 
     fun onSaveAction(addProductUiModel: AddProductUiModel) {
-        viewModelScope.launch(Dispatchers.IO) {
-            productsRepository.addProduct(addProductUiModel.toDomain())
-            analyticsTracker.trackEvent("product_created", mapOf("name" to addProductUiModel.name))
+        if (uiState.value.isSavingProduct || uiState.value.productSaved) return
+        updateState { copy(isSavingProduct = true, errorMsj = null) }
+        viewModelScope.launch {
+            val result = addNewProduct(addProductUiModel.toDomain())
+            val saved = result.id != null
+            updateState { copy(isSavingProduct = false, productSaved = saved, errorMsj = result.error) }
+            if (saved) {
+                analyticsTracker.trackEvent("product_created", mapOf("name" to addProductUiModel.name))
+            }
         }
+    }
 
+    fun onProductSaveHandled() {
+        updateState { copy(productSaved = false) }
     }
 
     fun getUnities(): List<String> {

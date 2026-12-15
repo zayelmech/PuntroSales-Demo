@@ -35,7 +35,8 @@ fun ListAndDetailsSalesPane(
     onAddSale: () -> Unit = {},
     onEditSale: (Long) -> Unit = {},
     onDuplicateSale: (Long) -> Unit = {},
-    onOpenFulfillmentPlan: () -> Unit = {}
+    onOpenFulfillmentPlan: () -> Unit = {},
+    onImportProducts: (String) -> Unit = {}
 ) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -60,7 +61,8 @@ fun ListAndDetailsSalesPane(
             AnimatedPane {
                 SalesListComposableStateImpl(
                     salesListViewModel = hiltViewModel(),
-                    onOpenFulfillmentPlan = onOpenFulfillmentPlan
+                    onOpenFulfillmentPlan = onOpenFulfillmentPlan,
+                    onImportProducts = onImportProducts
                 ) { id ->
                     if (id != null) {
                         scope.launch {

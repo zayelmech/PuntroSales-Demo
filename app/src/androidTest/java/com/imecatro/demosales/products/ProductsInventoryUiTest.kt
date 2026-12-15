@@ -56,7 +56,7 @@ class ProductsInventoryUiTest {
             override fun writeCsvToTickets(filename: String, rows: List<List<String>>): File =
                 File(context.cacheDir, "test-$filename").apply { writeText(rows.joinToString("\n") { it.joinToString(",") }) }
         }
-        viewModel = ProductsViewModel(tracked,
+        viewModel = ProductsViewModel(AddNewProductUseCase(tracked),
             ProductsPagingRepositoryImpl(database, database.productsRoomDao()),
             GetAllCategoriesUseCase(CategoriesRepositoryImpl(database.categoriesRoomDao()), dispatchers),
             ExportProductsCsvUseCase(tracked, files, dispatchers),

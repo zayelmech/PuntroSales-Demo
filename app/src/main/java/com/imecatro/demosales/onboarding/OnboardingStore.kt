@@ -83,6 +83,6 @@ class OnboardingStore @Inject constructor(
     }
 
     suspend fun complete(step: OnboardingStep) = update { it.complete(step) }
-    suspend fun productsSaved(count: Int) = update { it.withProducts(count) }
+    suspend fun recordProductCount(count: Int) = update { it.withProducts(count) }
     suspend fun acknowledgeCompletion() = update { it.copy(completionAcknowledged = true) }
 }

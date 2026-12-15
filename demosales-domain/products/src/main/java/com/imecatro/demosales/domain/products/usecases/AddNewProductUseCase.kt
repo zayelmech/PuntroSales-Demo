@@ -2,6 +2,7 @@ package com.imecatro.demosales.domain.products.usecases
 
 import com.imecatro.demosales.domain.products.model.ProductDomainModel
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,9 +28,11 @@ class AddNewProductUseCase(
     suspend operator fun invoke(product: ProductDomainModel): State =
        withContext(dispatcher) {
             return@withContext try {
-                 productsRepository.addProduct(product)
-                State(1,null)
-            } catch (e: java.lang.Exception) {
+                productsRepository.addProduct(product)
+                State(1, null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
                 State(null, e.message)
             }
         }

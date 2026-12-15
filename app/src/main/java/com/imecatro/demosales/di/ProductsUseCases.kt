@@ -1,11 +1,18 @@
 package com.imecatro.demosales.di
 
+import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.demosales.domain.products.usecases.ReadProductImportUseCase
+import com.imecatro.demosales.domain.products.usecases.SuggestProductImportMappingUseCase
+import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
+
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.CategoriesRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.AddCategoryUseCase
+import com.imecatro.demosales.domain.products.usecases.AddNewProductUseCase
+import com.imecatro.demosales.domain.products.usecases.DeleteProductByIdUseCase
 import com.imecatro.demosales.domain.products.usecases.DeleteCategoryUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllCategoriesUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllProductsUseCase
@@ -39,6 +46,31 @@ import kotlinx.coroutines.CoroutineDispatcher
 @Module
 @InstallIn(ViewModelComponent::class)
 object ProductsUseCases {
+    @Provides
+    fun providesReadProductImport(repository: ProductImportRepository, coroutines: CoroutineProvider) =
+        ReadProductImportUseCase(repository, coroutines)
+
+    @Provides
+    fun providesSuggestProductImportMapping() = SuggestProductImportMappingUseCase()
+
+    @Provides
+    fun providesImportProducts(
+        productImportRepository: ProductImportRepository,
+        coroutines: CoroutineProvider
+    ) = ImportProductsUseCase(productImportRepository, coroutines)
+
+    @Provides
+    fun providesAddNewProduct(
+        productsRepository: ProductsRepository,
+        ioDispatcher: CoroutineDispatcher
+    ) = AddNewProductUseCase(productsRepository, ioDispatcher)
+
+    @Provides
+    fun providesDeleteProductById(
+        productsRepository: ProductsRepository,
+        ioDispatcher: CoroutineDispatcher
+    ) = DeleteProductByIdUseCase(productsRepository, ioDispatcher)
+
 
     @Provides
     fun providesGetAllProductsUseCase(productsRepository: ProductsRepository) =

@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.imecatro.products.data.importing.ProductImportIdentity
 import com.imecatro.products.data.model.CategoryRoomEntity
 import com.imecatro.products.data.model.ProductListRow
 import com.imecatro.products.data.paging.productSearchKey
@@ -19,6 +20,15 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProductsDao {
+    @Query("SELECT id, name, barcode FROM products_table")
+    suspend fun getImportIdentities(): List<ProductImportIdentity>
+
+    @Query("SELECT * FROM products_table WHERE id = :id")
+    suspend fun findImportProduct(id: Long): ProductRoomEntity?
+
+    @Query("SELECT COALESCE(SUM(amount), 0.0) FROM stock_table WHERE product_id = :id")
+    suspend fun getImportStockTotal(id: Long): Double
+
 
     @RawQuery
     suspend fun getProductListRows(query: SupportSQLiteQuery): List<ProductListRow>

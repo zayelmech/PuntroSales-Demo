@@ -22,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import com.imecatro.demosales.R
 import com.imecatro.demosales.navigation.products.CatalogDestinations
@@ -49,6 +50,17 @@ fun OnboardingAppContent(
     val completedMessage = stringResource(R.string.onboarding_complete)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshCatalog() }
+
+    LaunchedEffect(navController, viewModel) {
+        navController.currentBackStackEntryFlow.collect { entry ->
+            val destination = entry.destination
+            if (destination.hasRoute<CatalogDestinations.PreviewCatalog>() ||
+                destination.hasRoute<CatalogDestinations.Publicated>()
+            ) {
+                viewModel.refreshCatalog()
+            }
+        }
+    }
 
     val openStep: (OnboardingStep) -> Unit = { step ->
         showChecklist = false

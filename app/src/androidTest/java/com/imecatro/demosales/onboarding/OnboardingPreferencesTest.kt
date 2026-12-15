@@ -50,7 +50,7 @@ class OnboardingPreferencesTest {
     @Test fun allMilestonesAndCompletionSurviveFreshStore() = runBlocking {
         clear()
         val firstSession = store()
-        firstSession.productsSaved(3)
+        firstSession.recordProductCount(3)
         assertEquals(3, store().progress.value.productCount)
         OnboardingStep.entries.forEach { firstSession.complete(it) }
         assertTrue(store().progress.value.completed)

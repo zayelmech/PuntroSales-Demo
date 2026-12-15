@@ -25,6 +25,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Hilt module for providing Use Case dependencies related to Sales.
@@ -70,9 +71,10 @@ object SalesUseCases {
      * Provides [AddNewSaleToDatabaseUseCase].
      */
     @Provides
-    fun providesAddNewSaleToDatabaseUseCase(addSaleRepository: AddSaleRepository): AddNewSaleToDatabaseUseCase {
-        return AddNewSaleToDatabaseUseCase(addSaleRepository)
-    }
+    fun providesAddNewSaleToDatabaseUseCase(
+        addSaleRepository: AddSaleRepository,
+        ioDispatcher: CoroutineDispatcher
+    ) = AddNewSaleToDatabaseUseCase(addSaleRepository, ioDispatcher)
 
     /**
      * Provides [UpdateTicketStatusUseCase].
@@ -123,8 +125,8 @@ object SalesUseCases {
      */
     @Provides
     fun provideSaveSaleUseCase(
-        allSalesRepository: AddSaleRepository
-    ) = CheckoutSaleUseCase(allSalesRepository)
+        addSaleRepository: AddSaleRepository
+    ) = CheckoutSaleUseCase(addSaleRepository)
 
 
     /**

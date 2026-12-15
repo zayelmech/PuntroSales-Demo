@@ -1,5 +1,6 @@
 package com.imecatro.demosales.di
 
+import android.content.Context
 import com.imecatro.demosales.data.clients.datasource.ClientsDao
 import com.imecatro.demosales.data.clients.repository.ClientsRepositoryImpl
 import com.imecatro.demosales.data.sales.add.repository.AddSaleRepositoryImpl
@@ -20,9 +21,9 @@ import com.imecatro.products.data.datasource.CategoriesDao
 import com.imecatro.products.data.datasource.ProductsDao
 import com.imecatro.products.data.repository.CategoriesRepositoryImpl
 import com.imecatro.products.data.repository.ProductsRepositoryImpl
-import com.imecatro.demosales.onboarding.OnboardingStore
-import com.imecatro.demosales.onboarding.OnboardingProductsRepository
-import com.imecatro.demosales.onboarding.OnboardingSalesRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.products.data.importing.ProductImportRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,6 +39,15 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 class RepositoryModule {
+    @Provides
+    fun provideProductImportRepository(
+        @ApplicationContext context: Context,
+        database: AppRoomDatabase,
+        dao: ProductsDao,
+        categories: CategoriesDao
+    ): ProductImportRepository =
+        ProductImportRepositoryImpl(context.contentResolver, database, dao, categories)
+
 
     @Provides
     @Singleton
@@ -54,10 +64,9 @@ class RepositoryModule {
     @Provides
     fun provideRoomRepositoryImplementation(
         dao: ProductsDao,
-        categories: CategoriesDao,
-        onboarding: OnboardingStore
+        categories: CategoriesDao
     ): ProductsRepository =
-        OnboardingProductsRepository(ProductsRepositoryImpl(dao, categories), onboarding)
+        ProductsRepositoryImpl(dao, categories)
 
     /**
      * Provides the [CategoriesRepository] implementation.
@@ -92,9 +101,8 @@ class RepositoryModule {
     @Singleton
     fun providesAddSaleRepoImpl(
         dao: SalesRoomDao,
-        ordersRoomDao: OrdersRoomDao,
-        onboarding: OnboardingStore
-    ): AddSaleRepository = OnboardingSalesRepository(AddSaleRepositoryImpl(dao, ordersRoomDao), onboarding)
+        ordersRoomDao: OrdersRoomDao
+    ): AddSaleRepository = AddSaleRepositoryImpl(dao, ordersRoomDao)
 
 
     /**

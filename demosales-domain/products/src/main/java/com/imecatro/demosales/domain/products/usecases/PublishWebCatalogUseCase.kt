@@ -129,13 +129,12 @@ class PublishWebCatalogUseCase(
 
             val jsonUrl = catalogRepository.uploadJsonCatalog(catalogDto)
 
-            //catalogRepository.createsFinalUrl(jsonUrl)
-            val previewURl = async { catalogRepository.previewUrl(jsonUrl) }
+            val previewUrl = async { catalogRepository.previewUrl(jsonUrl) }
             val publicCatalogUrl = async { catalogRepository.createsFinalUrl(jsonUrl) }
 
 
             return@coroutineScope PublishedCatalogDomainModel(
-                previewUrl = previewURl.await(),
+                previewUrl = previewUrl.await(),
                 publicCatalogUrl = publicCatalogUrl.await()
             )
         }

@@ -9,6 +9,7 @@ import com.imecatro.demosales.domain.sales.details.GetDetailsOfSaleByIdUseCase
 import com.imecatro.demosales.domain.sales.list.usecases.GetAllSalesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -30,6 +31,7 @@ class OnboardingViewModel @Inject constructor(
     val productIds = mutableProductIds.asStateFlow()
     private val mutableCatalogPublished = MutableStateFlow(false)
     val catalogPublished = mutableCatalogPublished.asStateFlow()
+    private var catalogRefresh: Job? = null
 
     init {
         viewModelScope.launch { mutableShowIntroduction.value = store.claimPresentation() }
@@ -37,7 +39,7 @@ class OnboardingViewModel @Inject constructor(
             safely {
                 getProducts().collect { products ->
                     mutableProductIds.value = products.mapNotNull { it.id }
-                    store.productsSaved(products.size)
+                    safely { store.recordProductCount(products.size) }
                 }
             }
         }
@@ -66,10 +68,12 @@ class OnboardingViewModel @Inject constructor(
     fun dismissIntroduction() { mutableShowIntroduction.value = false }
 
     fun refreshCatalog() {
-        viewModelScope.launch {
-            getCatalog.execute(Unit).onSuccess {
-                mutableCatalogPublished.value = it != null
-                if (it != null) store.complete(OnboardingStep.CATALOG)
+        catalogRefresh?.cancel()
+        catalogRefresh = viewModelScope.launch {
+            getCatalog.execute(Unit).onSuccess { catalog ->
+                val published = catalog != null
+                mutableCatalogPublished.value = published
+                if (published) safely { store.complete(OnboardingStep.CATALOG) }
             }
         }
     }
@@ -87,5 +91,5 @@ class OnboardingViewModel @Inject constructor(
 
 private suspend fun safely(block: suspend () -> Unit) {
     try { block() } catch (cancelled: CancellationException) { throw cancelled }
-    catch (_: Exception) { /* Missing evidence never completes a step. Later saves still record it. */ }
+    catch (_: Exception) { /* A later observation can retry recording progress. */ }
 }
