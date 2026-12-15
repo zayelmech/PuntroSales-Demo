@@ -56,3 +56,5 @@ enum class OrderStatus(val str: String) {
     COMPLETED("Completed") //if order was paid and completed
 }
 
+fun isSavedOrder(status: OrderStatus, hasProducts: Boolean): Boolean =
+    hasProducts && (status == OrderStatus.PENDING || status == OrderStatus.COMPLETED)

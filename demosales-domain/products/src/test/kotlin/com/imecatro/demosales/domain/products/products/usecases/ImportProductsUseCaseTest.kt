@@ -3,9 +3,11 @@ package com.imecatro.demosales.domain.products.products.usecases
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.products.model.*
 import com.imecatro.demosales.domain.products.repository.ProductImportRepository
+import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
 import com.imecatro.demosales.domain.products.usecases.SuggestProductImportMappingUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
@@ -23,8 +25,7 @@ class ImportProductsUseCaseTest {
 
     @Test fun `invalid or absent Long IDs are generated and valid Long IDs are retained`() = runTest {
         val repository = ImportRepositoryFake()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val useCase = ImportProductsUseCase(repository, object : CoroutineProvider { override val io = dispatcher; override val main = dispatcher })
+        val useCase = importUseCase(repository)
         val rows = listOf("", "not a number", "9223372036854775808", "0", "-3", "9223372036854775806")
             .mapIndexed { index, id -> ProductImportRow(index + 2, listOf(id, "Item $index", "12,50", "pz", "3.25")) }
         val table = ProductImportTable("products.csv", listOf("Id", "Product", "Price", "Unit", "Stock"), rows)
@@ -36,8 +37,7 @@ class ImportProductsUseCaseTest {
 
     @Test fun `invalid data rejects entire file before any database call`() = runTest {
         val repository = ImportRepositoryFake()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val useCase = ImportProductsUseCase(repository, object : CoroutineProvider { override val io = dispatcher; override val main = dispatcher })
+        val useCase = importUseCase(repository)
         for (badPrice in listOf("NaN", "Infinity", "oops", "-1")) {
             val table = ProductImportTable("p.csv", listOf("Nombre", "Precio"), listOf(
                 ProductImportRow(2, listOf("Valid", "10")), ProductImportRow(7, listOf("Invalid", badPrice))))
@@ -51,8 +51,8 @@ class ImportProductsUseCaseTest {
 
     @Test fun `unmapped columns are excluded from persistence fields and blank rows are ignored`() = runTest {
         val repository = ImportRepositoryFake()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val useCase = ImportProductsUseCase(repository, object : CoroutineProvider { override val io = dispatcher; override val main = dispatcher })
+        val onboarding = TestOnboardingProgressRecorder()
+        val useCase = importUseCase(repository, onboarding, existingCount = 4)
         val table = ProductImportTable("p.csv", listOf("Nombre", "Extra"), listOf(
             ProductImportRow(2, listOf("", "")), ProductImportRow(3, listOf(" Coffee ", "ignored"))))
         val result = useCase.execute(ProductImportInput(table, mapOf(ProductImportField.NAME to 0), "USD"))
@@ -60,12 +60,12 @@ class ImportProductsUseCaseTest {
         assertEquals(setOf(ProductImportField.NAME), repository.fields)
         assertEquals("Coffee", repository.products.single().name)
         assertEquals("USD", repository.products.single().currency)
+        assertEquals(listOf(5), onboarding.productCounts)
     }
 
     @Test fun `duplicate columns missing names and empty files cannot be imported`() = runTest {
         val repository = ImportRepositoryFake()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val useCase = ImportProductsUseCase(repository, object : CoroutineProvider { override val io = dispatcher; override val main = dispatcher })
+        val useCase = importUseCase(repository)
         val table = ProductImportTable("p.csv", listOf("Name", "Price"), listOf(ProductImportRow(2, listOf("", "1"))))
         val invalidMappings = listOf(emptyMap(), mapOf(ProductImportField.NAME to 9),
             mapOf(ProductImportField.NAME to 0, ProductImportField.PRICE to 0))
@@ -82,14 +82,28 @@ class ImportProductsUseCaseTest {
 
     @Test fun `cancellation propagates to the caller`() = runTest {
         val repository = ImportRepositoryFake().apply { cancel = true }
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val useCase = ImportProductsUseCase(repository, object : CoroutineProvider { override val io = dispatcher; override val main = dispatcher })
+        val useCase = importUseCase(repository)
         val table = ProductImportTable("p.csv", listOf("Name"), listOf(ProductImportRow(2, listOf("Coffee"))))
         try {
             useCase.execute(ProductImportInput(table, mapOf(ProductImportField.NAME to 0), "MXN"))
             fail<Unit>("Expected cancellation")
         } catch (_: CancellationException) { }
     }
+    private fun TestScope.importUseCase(
+        repository: ImportRepositoryFake,
+        onboarding: TestOnboardingProgressRecorder = TestOnboardingProgressRecorder(),
+        existingCount: Int = 0
+    ): ImportProductsUseCase {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val productsRepository = object : ProductsRepository by TestProductsRepository() {
+            override suspend fun countProducts() = existingCount + repository.products.size
+        }
+        return ImportProductsUseCase(repository, productsRepository, onboarding, object : CoroutineProvider {
+            override val io = dispatcher
+            override val main = dispatcher
+        })
+    }
+
 }
 
 private class ImportRepositoryFake : ProductImportRepository {

@@ -2,6 +2,8 @@ package com.imecatro.demosales.domain.products.usecases
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.architecture.usecase.BackgroundUseCase
+import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
+import com.imecatro.demosales.domain.core.onboarding.recordOnboardingProgress
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import kotlinx.coroutines.async
@@ -82,6 +84,7 @@ data class PublishedCatalogDomainModel(
 class PublishWebCatalogUseCase(
     private val catalogRepository: CatalogRepository,
     private val productsRepository: ProductsRepository,
+    private val onboardingProgress: OnboardingProgressRecorder,
     ioDispatcher: CoroutineProvider
 ) : BackgroundUseCase<CatalogForm, PublishedCatalogDomainModel>(ioDispatcher) {
 
@@ -129,13 +132,18 @@ class PublishWebCatalogUseCase(
 
             val jsonUrl = catalogRepository.uploadJsonCatalog(catalogDto)
 
-            //catalogRepository.createsFinalUrl(jsonUrl)
-            val previewURl = async { catalogRepository.previewUrl(jsonUrl) }
-            val publicCatalogUrl = async { catalogRepository.createsFinalUrl(jsonUrl) }
+            val previewUrl = async { catalogRepository.previewUrl(jsonUrl) }
+            val publicCatalogUrl = async {
+                val url = catalogRepository.createsFinalUrl(jsonUrl)
+                if (url.isNotBlank()) {
+                    recordOnboardingProgress { onboardingProgress.recordPublishedCatalog() }
+                }
+                url
+            }
 
 
             return@coroutineScope PublishedCatalogDomainModel(
-                previewUrl = previewURl.await(),
+                previewUrl = previewUrl.await(),
                 publicCatalogUrl = publicCatalogUrl.await()
             )
         }

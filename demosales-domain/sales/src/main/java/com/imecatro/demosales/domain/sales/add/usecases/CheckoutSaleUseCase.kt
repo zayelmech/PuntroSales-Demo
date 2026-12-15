@@ -1,29 +1,34 @@
 package com.imecatro.demosales.domain.sales.add.usecases
 
+import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
+import com.imecatro.demosales.domain.core.onboarding.recordOnboardingProgress
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.model.OrderStatus
 import com.imecatro.demosales.domain.sales.model.SaleDomainModel
+import com.imecatro.demosales.domain.sales.model.isSavedOrder
 import kotlinx.coroutines.flow.first
 
 class CheckoutSaleUseCase(
-    private val addSaleRepository: AddSaleRepository
-
+    private val addSaleRepository: AddSaleRepository,
+    private val onboardingProgress: OnboardingProgressRecorder
 ) {
 
     suspend operator fun invoke(id: Long, sale: CheckoutDomainModel.() -> Unit) {
-        val currentSal = addSaleRepository.getCartFlow(id).first()
-        val c = CheckoutDomainModel().apply(sale)
-        addSaleRepository.saveSale(
-            currentSal.copy(
-                status = if (c.tickedPaid) OrderStatus.COMPLETED else OrderStatus.PENDING,
-                clientName = c.client.name?:"",
-                clientAddress = c.client.address?:"",
-                clientId = c.client.id?:0,
-                note = c.note,
-                date = c.date,
-                totals = c.totals
-            )
+        val cart = addSaleRepository.getCartFlow(id).first()
+        val checkout = CheckoutDomainModel().apply(sale)
+        val order = cart.copy(
+            status = if (checkout.tickedPaid) OrderStatus.COMPLETED else OrderStatus.PENDING,
+            clientName = checkout.client.name.orEmpty(),
+            clientAddress = checkout.client.address.orEmpty(),
+            clientId = checkout.client.id ?: 0,
+            note = checkout.note,
+            date = checkout.date,
+            totals = checkout.totals
         )
+        addSaleRepository.saveSale(order)
+        if (isSavedOrder(order.status, order.productsList.isNotEmpty())) {
+            recordOnboardingProgress { onboardingProgress.recordSavedOrder() }
+        }
     }
 }
 
