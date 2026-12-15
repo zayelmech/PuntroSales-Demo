@@ -12,6 +12,7 @@ import com.imecatro.demosales.domain.products.usecases.SuggestProductImportMappi
 import com.imecatro.products.data.importing.ProductImportFileReader
 import com.imecatro.products.data.importing.ProductImportRepositoryImpl
 import com.imecatro.products.data.model.ProductRoomEntity
+import com.imecatro.products.data.repository.ProductsRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -31,15 +32,22 @@ class ProductImportIntegrationTest {
     private lateinit var repository: ProductImportRepositoryImpl
     private val coroutines = object : CoroutineProvider { override val io = Dispatchers.IO; override val main = Dispatchers.Main }
 
+    private val onboarding = testOnboardingStore(coroutines)
+    private lateinit var importProducts: ImportProductsUseCase
+
     @Before fun open() {
         database = Room.inMemoryDatabaseBuilder(context, AppRoomDatabase::class.java).build()
-        repository = ProductImportRepositoryImpl(context.contentResolver, database, database.productsRoomDao(), database.categoriesRoomDao())
+        val productsDao = database.productsRoomDao()
+        val categoriesDao = database.categoriesRoomDao()
+        repository = ProductImportRepositoryImpl(context.contentResolver, database, productsDao, categoriesDao)
+        val products = ProductsRepositoryImpl(productsDao, categoriesDao)
+        importProducts = ImportProductsUseCase(repository, products, onboarding, coroutines)
     }
     @After fun close() { database.close() }
 
     private suspend fun csv(text: String): ProductImportResult {
         val table = ProductImportFileReader().read("p.csv", text.byteInputStream())
-        return ImportProductsUseCase(repository, coroutines).execute(
+        return importProducts.execute(
             ProductImportInput(table, SuggestProductImportMappingUseCase()(table.headers), "MXN")).getOrThrow()
     }
 
@@ -47,6 +55,7 @@ class ProductImportIntegrationTest {
         val text = "Id,Product,Price,Unit,Stock,Barcode,Currency,Details,Category\ninvalid,Coffee,10,pz,5,00123,MXN,Dark,Drinks\n9876543210,Tea,12,kg,3,,MXN,Green,Drinks"
         assertEquals(ProductImportResult(2, 0), csv(text))
         val dao = database.productsRoomDao()
+        assertEquals(2, onboarding.progress.value.productCount)
         val identities = dao.getImportIdentities()
         val coffeeId = identities.single { it.name == "Coffee" }.id
         val originalHistory = dao.getProductStockHistory(coffeeId)
@@ -89,6 +98,7 @@ class ProductImportIntegrationTest {
             fail("Expected ambiguous identity")
         } catch (error: ProductImportException) { assertEquals(ProductImportError.AMBIGUOUS_PRODUCT, error.reason) }
         assertEquals(2, dao.countProducts())
+        assertEquals(0, onboarding.progress.value.productCount)
         assertNull(dao.findImportProduct(100))
         assertNull(database.categoriesRoomDao().getCategoryByName("New category"))
         assertTrue(dao.getProductStockHistory(100).isEmpty())
@@ -122,7 +132,7 @@ class ProductImportIntegrationTest {
             parts.forEach { (name, contents) -> zip.putNextEntry(ZipEntry(name)); zip.write(contents.toByteArray()); zip.closeEntry() }
         }
         val table = ProductImportFileReader().read("p.xlsx", output.toByteArray().inputStream())
-        val result = ImportProductsUseCase(repository, coroutines).execute(
+        val result = importProducts.execute(
             ProductImportInput(table, mapOf(ProductImportField.NAME to 0), "MXN")).getOrThrow()
         assertEquals(ProductImportResult(1, 0), result)
         assertEquals("Coffee", database.productsRoomDao().getImportIdentities().single().name)

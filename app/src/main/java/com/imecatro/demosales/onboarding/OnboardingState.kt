@@ -1,7 +1,5 @@
 package com.imecatro.demosales.onboarding
 
-import com.imecatro.demosales.domain.sales.model.OrderStatus
-
 // Deliberately independent of the application's versionCode.
 const val ONBOARDING_VERSION = 1
 
@@ -30,9 +28,6 @@ data class OnboardingProgress(
         return if (count >= 5) updated.complete(OnboardingStep.PRODUCTS) else updated
     }
 }
-
-internal fun isSavedOrder(status: OrderStatus, hasProducts: Boolean): Boolean =
-    hasProducts && (status == OrderStatus.PENDING || status == OrderStatus.COMPLETED)
 
 internal fun isConfirmedLegacyBusiness(savedName: String?): Boolean =
     !savedName.isNullOrBlank() && !savedName.trim().equals("Puntro Sales", ignoreCase = true)

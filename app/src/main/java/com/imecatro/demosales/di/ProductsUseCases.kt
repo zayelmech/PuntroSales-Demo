@@ -7,10 +7,13 @@ import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
+import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.CategoriesRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.AddCategoryUseCase
+import com.imecatro.demosales.domain.products.usecases.AddNewProductUseCase
+import com.imecatro.demosales.domain.products.usecases.DeleteProductByIdUseCase
 import com.imecatro.demosales.domain.products.usecases.DeleteCategoryUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllCategoriesUseCase
 import com.imecatro.demosales.domain.products.usecases.GetAllProductsUseCase
@@ -52,8 +55,26 @@ object ProductsUseCases {
     fun providesSuggestProductImportMapping() = SuggestProductImportMappingUseCase()
 
     @Provides
-    fun providesImportProducts(repository: ProductImportRepository, coroutines: CoroutineProvider) =
-        ImportProductsUseCase(repository, coroutines)
+    fun providesImportProducts(
+        productImportRepository: ProductImportRepository,
+        productsRepository: ProductsRepository,
+        onboardingProgress: OnboardingProgressRecorder,
+        coroutines: CoroutineProvider
+    ) = ImportProductsUseCase(productImportRepository, productsRepository, onboardingProgress, coroutines)
+
+    @Provides
+    fun providesAddNewProduct(
+        productsRepository: ProductsRepository,
+        onboardingProgress: OnboardingProgressRecorder,
+        ioDispatcher: CoroutineDispatcher
+    ) = AddNewProductUseCase(productsRepository, onboardingProgress, ioDispatcher)
+
+    @Provides
+    fun providesDeleteProductById(
+        productsRepository: ProductsRepository,
+        onboardingProgress: OnboardingProgressRecorder,
+        ioDispatcher: CoroutineDispatcher
+    ) = DeleteProductByIdUseCase(productsRepository, onboardingProgress, ioDispatcher)
 
 
     @Provides
@@ -186,19 +207,22 @@ object ProductsUseCases {
     fun providesPublishWebCatalogUseCase(
         catalogRepository: CatalogRepository,
         productsRepository: ProductsRepository,
+        onboardingProgress: OnboardingProgressRecorder,
         ioDispatcher: CoroutineProvider
     ) = PublishWebCatalogUseCase(
         catalogRepository = catalogRepository,
         productsRepository = productsRepository,
+        onboardingProgress = onboardingProgress,
         ioDispatcher = ioDispatcher
     )
 
     @Provides
     fun providesIsCatalogPublishedUseCase(
         catalogRepository: CatalogRepository,
+        onboardingProgress: OnboardingProgressRecorder,
         coroutineDispatcher: CoroutineProvider
     ): IsCatalogPublishedUseCase =
-        IsCatalogPublishedUseCase(catalogRepository, coroutineDispatcher)
+        IsCatalogPublishedUseCase(catalogRepository, onboardingProgress, coroutineDispatcher)
 
     @Provides
     fun providesUnpublishCatalogUseCase(
@@ -210,9 +234,10 @@ object ProductsUseCases {
     @Provides
     fun providesGetPublishedCatalogUseCase(
         catalogRepository: CatalogRepository,
+        onboardingProgress: OnboardingProgressRecorder,
         coroutineDispatcher: CoroutineProvider
     ): GetPublishedCatalogUseCase =
-        GetPublishedCatalogUseCase(catalogRepository, coroutineDispatcher)
+        GetPublishedCatalogUseCase(catalogRepository, onboardingProgress, coroutineDispatcher)
 
     @Provides
     fun providesGetCatalogUrlUseCase(

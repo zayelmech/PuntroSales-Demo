@@ -53,7 +53,7 @@ class OnboardingViewModelTest {
         GetAllProductsUseCase(stub<ProductsRepository> { products }, dispatcher),
         GetAllSalesUseCase(stub<AllSalesRepository> { sales }),
         GetDetailsOfSaleByIdUseCase(stub<DetailsSaleRepository> { if (failDetails) error("unavailable") else details }),
-        IsCatalogPublishedUseCase(stub<CatalogRepository> { null }, dispatchers),
+        IsCatalogPublishedUseCase(stub<CatalogRepository> { null }, store, dispatchers),
         dispatchers
     )
 

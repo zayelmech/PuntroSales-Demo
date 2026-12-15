@@ -4,8 +4,6 @@ import com.imecatro.demosales.domain.core.auth.repository.AuthRepository
 import com.imecatro.demosales.domain.core.auth.repository.UserAuthenticated
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.usecases.WebCatalogDomainModel
-import com.imecatro.demosales.onboarding.OnboardingStore
-import com.imecatro.demosales.onboarding.OnboardingCatalogRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,8 +23,7 @@ object AuthModule {
 
     @Provides
     @Singleton
-    fun provideCatalogRepository(onboarding: OnboardingStore): CatalogRepository =
-        OnboardingCatalogRepository(UnsupportedCatalogRepository, onboarding)
+    fun provideCatalogRepository(): CatalogRepository = UnsupportedCatalogRepository
 }
 
 private data object UnsupportedAuthRepository : AuthRepository {

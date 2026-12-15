@@ -2,11 +2,21 @@ package com.imecatro.demosales.onboarding
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
+import com.imecatro.demosales.domain.products.repository.ProductsRepository
+import com.imecatro.demosales.domain.products.usecases.CatalogForm
+import com.imecatro.demosales.domain.products.usecases.DeleteProductByIdUseCase
+import com.imecatro.demosales.domain.products.usecases.IsCatalogPublishedUseCase
+import com.imecatro.demosales.domain.products.usecases.PublishWebCatalogUseCase
+import com.imecatro.demosales.domain.products.usecases.WebCatalogDomainModel
+import com.imecatro.demosales.domain.products.usecases.WebStoreDomainModel
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
+import com.imecatro.demosales.domain.sales.add.usecases.CheckoutSaleUseCase
 import com.imecatro.demosales.domain.sales.model.Order
 import com.imecatro.demosales.domain.sales.model.OrderStatus
 import com.imecatro.demosales.domain.sales.model.SaleDomainModel
+import com.imecatro.demosales.domain.sales.model.isSavedOrder
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -61,12 +71,22 @@ class OnboardingTest {
     @Test fun `five products count and deletion never revokes milestone`() = runTest(dispatcher) {
         val disk = Memory()
         val store = store(disk)
-        store.productsSaved(3)
+        store.recordProductCount(3)
         assertEquals(3, store.progress.value.productCount)
         assertFalse(OnboardingStep.PRODUCTS in store.progress.value.steps)
-        store.productsSaved(5)
-        store.productsSaved(0)
-        assertTrue(OnboardingStep.PRODUCTS in store(disk).progress.value.steps)
+
+        var count = 5
+        val productsRepository = stub<ProductsRepository> { method ->
+            when (method) {
+                "countProducts" -> count
+                "deleteProductById" -> { count--; Unit }
+                else -> error(method)
+            }
+        }
+        DeleteProductByIdUseCase(productsRepository, store, dispatcher)(1L)
+        val restored = store(disk).progress.value
+        assertEquals(4, restored.productCount)
+        assertTrue(OnboardingStep.PRODUCTS in restored.steps)
     }
 
     @Test fun `each step persists independently and any order is allowed`() = runTest(dispatcher) {
@@ -108,18 +128,29 @@ class OnboardingTest {
     @Test fun `failed checkout does not earn milestone but successful save does`() = runTest(dispatcher) {
         val store = store()
         var fails = true
+        val item = Order(1, 1, "Coffee", 1.0, 1.0)
+        var orders = listOf(item)
         val addSaleRepository = stub<AddSaleRepository> { name ->
-            check(name == "saveSale")
-            if (fails) error("Database unavailable") else Unit
+            when (name) {
+                "getCartFlow" -> flowOf(SaleDomainModel(1, 0, date = "0", productsList = orders))
+                "saveSale" -> if (fails) error("Database unavailable") else Unit
+                else -> error(name)
+            }
         }
-        val repo = OnboardingSalesRepository(addSaleRepository, store)
-        val sale = SaleDomainModel(1, 0, date = "0", productsList = listOf(Order(1, 1, "A", 1.0, 1.0)), status = OrderStatus.PENDING)
-        try { repo.saveSale(sale); fail() } catch (_: IllegalStateException) { }
+        val checkout = CheckoutSaleUseCase(addSaleRepository, store)
+        try {
+            checkout(1L) {}
+            fail("The save failure must reach checkout")
+        } catch (_: IllegalStateException) { }
         assertTrue(store.progress.value.steps.isEmpty())
+
         fails = false
-        repo.saveSale(sale)
-        assertTrue(OnboardingStep.ORDER in store.progress.value.steps)
-        repo.saveSale(sale.copy(status = OrderStatus.CANCEL))
+        orders = emptyList()
+        checkout(1L) {}
+        assertTrue(store.progress.value.steps.isEmpty())
+
+        orders = listOf(item)
+        checkout(1L) {}
         assertTrue(OnboardingStep.ORDER in store.progress.value.steps)
     }
 
@@ -128,26 +159,40 @@ class OnboardingTest {
         var published = false
         val catalogRepository = stub<CatalogRepository> { name ->
             when (name) {
+                "uploadJsonCatalog" -> "https://example.com/catalog.json"
                 "previewUrl" -> "https://example.com/preview"
                 "createsFinalUrl" -> if (published) "https://example.com/public" else error("Offline")
-                "isCatalogPublished" -> published
+                "getPublishedCatalog" -> null
                 else -> error(name)
             }
         }
-        val repo = OnboardingCatalogRepository(catalogRepository, store)
-        repo.previewUrl("json")
-        assertFalse(repo.isCatalogPublished())
-        try { repo.createsFinalUrl("json"); fail() } catch (_: IllegalStateException) { }
+        val products = stub<ProductsRepository> { name ->
+            check(name == "getProductsForExport")
+            emptyList<Any>()
+        }
+        val publish = PublishWebCatalogUseCase(catalogRepository, products, store, dispatchers)
+        val form = CatalogForm(whatsAppNumber = "123")
+        assertNull(IsCatalogPublishedUseCase(catalogRepository, store, dispatchers).execute(Unit).getOrThrow())
+        assertTrue(publish.execute(form).isFailure)
         assertTrue(store.progress.value.steps.isEmpty())
+
         published = true
-        repo.createsFinalUrl("json")
+        assertEquals("https://example.com/public", publish.execute(form).getOrThrow().publicCatalogUrl)
         assertTrue(OnboardingStep.CATALOG in store.progress.value.steps)
     }
 
     @Test fun `existing published catalog is recognized`() = runTest(dispatcher) {
         val store = store()
-        val repo = OnboardingCatalogRepository(stub { true }, store)
-        assertTrue(repo.isCatalogPublished())
+        val catalog = WebCatalogDomainModel(
+            catalogId = "store",
+            template = "store",
+            store = WebStoreDomainModel("Store", "", "", "MXN", "", ""),
+            expiresAt = "",
+            categories = emptyList(),
+            products = emptyList()
+        )
+        val getCatalog = IsCatalogPublishedUseCase(stub { catalog }, store, dispatchers)
+        assertEquals(catalog, getCatalog.execute(Unit).getOrThrow())
         assertTrue(OnboardingStep.CATALOG in store.progress.value.steps)
     }
 }

@@ -3,6 +3,7 @@ package com.imecatro.demosales.di
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.sales.list.repository.AllSalesRepository
 import com.imecatro.demosales.domain.core.files.FileInteractor
+import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import com.imecatro.demosales.domain.sales.list.usecases.ExportSalesReportUseCase
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.add.usecases.AddNewSaleToDatabaseUseCase
@@ -25,6 +26,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Hilt module for providing Use Case dependencies related to Sales.
@@ -70,9 +72,11 @@ object SalesUseCases {
      * Provides [AddNewSaleToDatabaseUseCase].
      */
     @Provides
-    fun providesAddNewSaleToDatabaseUseCase(addSaleRepository: AddSaleRepository): AddNewSaleToDatabaseUseCase {
-        return AddNewSaleToDatabaseUseCase(addSaleRepository)
-    }
+    fun providesAddNewSaleToDatabaseUseCase(
+        addSaleRepository: AddSaleRepository,
+        onboardingProgress: OnboardingProgressRecorder,
+        ioDispatcher: CoroutineDispatcher
+    ) = AddNewSaleToDatabaseUseCase(addSaleRepository, onboardingProgress, ioDispatcher)
 
     /**
      * Provides [UpdateTicketStatusUseCase].
@@ -123,8 +127,9 @@ object SalesUseCases {
      */
     @Provides
     fun provideSaveSaleUseCase(
-        allSalesRepository: AddSaleRepository
-    ) = CheckoutSaleUseCase(allSalesRepository)
+        addSaleRepository: AddSaleRepository,
+        onboardingProgress: OnboardingProgressRecorder
+    ) = CheckoutSaleUseCase(addSaleRepository, onboardingProgress)
 
 
     /**
