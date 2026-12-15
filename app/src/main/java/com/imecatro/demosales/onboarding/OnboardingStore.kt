@@ -3,7 +3,6 @@ package com.imecatro.demosales.onboarding
 import android.content.Context
 import android.content.SharedPreferences
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,7 +58,7 @@ class PreferencesOnboardingPersistence internal constructor(
 class OnboardingStore @Inject constructor(
     private val persistence: OnboardingPersistence,
     private val dispatchers: CoroutineProvider
-) : OnboardingProgressRecorder {
+) {
     private val mutex = Mutex()
     private val mutableProgress = MutableStateFlow(persistence.read())
     val progress = mutableProgress.asStateFlow()
@@ -84,8 +83,6 @@ class OnboardingStore @Inject constructor(
     }
 
     suspend fun complete(step: OnboardingStep) = update { it.complete(step) }
-    override suspend fun recordProductCount(count: Int) = update { it.withProducts(count) }
-    override suspend fun recordSavedOrder() = complete(OnboardingStep.ORDER)
-    override suspend fun recordPublishedCatalog() = complete(OnboardingStep.CATALOG)
+    suspend fun recordProductCount(count: Int) = update { it.withProducts(count) }
     suspend fun acknowledgeCompletion() = update { it.copy(completionAcknowledged = true) }
 }

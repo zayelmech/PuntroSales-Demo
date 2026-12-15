@@ -30,7 +30,6 @@ import com.imecatro.demosales.ui.theme.PuntroSalesDemoTheme
 import com.imecatro.demosales.ui.theme.common.SpreadsheetPickerError
 import com.imecatro.demosales.ui.theme.common.rememberSpreadsheetPicker
 import com.imecatro.products.data.importing.ProductImportRepositoryImpl
-import com.imecatro.products.data.repository.ProductsRepositoryImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreenImpl
 import com.imecatro.products.ui.importing.screens.ProductImportScreen
 import com.imecatro.products.ui.importing.state.ProductImportUiState
@@ -78,9 +77,8 @@ class ProductImportUiTest {
         val db = Room.inMemoryDatabaseBuilder(context, AppRoomDatabase::class.java).build().also { database = it }
         val repository = ProductImportRepositoryImpl(context.contentResolver, db, db.productsRoomDao(), db.categoriesRoomDao())
         val coroutines = object : CoroutineProvider { override val io = Dispatchers.IO; override val main = Dispatchers.Main }
-        val products = ProductsRepositoryImpl(db.productsRoomDao(), db.categoriesRoomDao())
         val vm = ProductImportViewModel(ReadProductImportUseCase(repository, coroutines), SuggestProductImportMappingUseCase(),
-            ImportProductsUseCase(repository, products, testOnboardingStore(coroutines), coroutines), SavedStateHandle(), coroutines,
+            ImportProductsUseCase(repository, coroutines), SavedStateHandle(), coroutines,
             ProductImportErrorMapper { resource, args -> context.getString(resource, *args) })
         store.put("import", vm)
         val selected = File(context.cacheDir, "import-ui.csv").apply { writeText("Id,Product,Price,Unit,Stock\ninvalid,Coffee,12.5,pz,6") }.also { file = it }

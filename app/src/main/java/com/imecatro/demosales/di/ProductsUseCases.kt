@@ -7,7 +7,6 @@ import com.imecatro.demosales.domain.products.usecases.ImportProductsUseCase
 
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.core.files.FileInteractor
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.CategoriesRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
@@ -57,24 +56,20 @@ object ProductsUseCases {
     @Provides
     fun providesImportProducts(
         productImportRepository: ProductImportRepository,
-        productsRepository: ProductsRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         coroutines: CoroutineProvider
-    ) = ImportProductsUseCase(productImportRepository, productsRepository, onboardingProgress, coroutines)
+    ) = ImportProductsUseCase(productImportRepository, coroutines)
 
     @Provides
     fun providesAddNewProduct(
         productsRepository: ProductsRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         ioDispatcher: CoroutineDispatcher
-    ) = AddNewProductUseCase(productsRepository, onboardingProgress, ioDispatcher)
+    ) = AddNewProductUseCase(productsRepository, ioDispatcher)
 
     @Provides
     fun providesDeleteProductById(
         productsRepository: ProductsRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         ioDispatcher: CoroutineDispatcher
-    ) = DeleteProductByIdUseCase(productsRepository, onboardingProgress, ioDispatcher)
+    ) = DeleteProductByIdUseCase(productsRepository, ioDispatcher)
 
 
     @Provides
@@ -207,22 +202,19 @@ object ProductsUseCases {
     fun providesPublishWebCatalogUseCase(
         catalogRepository: CatalogRepository,
         productsRepository: ProductsRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         ioDispatcher: CoroutineProvider
     ) = PublishWebCatalogUseCase(
         catalogRepository = catalogRepository,
         productsRepository = productsRepository,
-        onboardingProgress = onboardingProgress,
         ioDispatcher = ioDispatcher
     )
 
     @Provides
     fun providesIsCatalogPublishedUseCase(
         catalogRepository: CatalogRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         coroutineDispatcher: CoroutineProvider
     ): IsCatalogPublishedUseCase =
-        IsCatalogPublishedUseCase(catalogRepository, onboardingProgress, coroutineDispatcher)
+        IsCatalogPublishedUseCase(catalogRepository, coroutineDispatcher)
 
     @Provides
     fun providesUnpublishCatalogUseCase(
@@ -234,10 +226,9 @@ object ProductsUseCases {
     @Provides
     fun providesGetPublishedCatalogUseCase(
         catalogRepository: CatalogRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         coroutineDispatcher: CoroutineProvider
     ): GetPublishedCatalogUseCase =
-        GetPublishedCatalogUseCase(catalogRepository, onboardingProgress, coroutineDispatcher)
+        GetPublishedCatalogUseCase(catalogRepository, coroutineDispatcher)
 
     @Provides
     fun providesGetCatalogUrlUseCase(

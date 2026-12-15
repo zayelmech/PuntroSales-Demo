@@ -3,7 +3,6 @@ package com.imecatro.demosales.di
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
 import com.imecatro.demosales.domain.sales.list.repository.AllSalesRepository
 import com.imecatro.demosales.domain.core.files.FileInteractor
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import com.imecatro.demosales.domain.sales.list.usecases.ExportSalesReportUseCase
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.add.usecases.AddNewSaleToDatabaseUseCase
@@ -74,9 +73,8 @@ object SalesUseCases {
     @Provides
     fun providesAddNewSaleToDatabaseUseCase(
         addSaleRepository: AddSaleRepository,
-        onboardingProgress: OnboardingProgressRecorder,
         ioDispatcher: CoroutineDispatcher
-    ) = AddNewSaleToDatabaseUseCase(addSaleRepository, onboardingProgress, ioDispatcher)
+    ) = AddNewSaleToDatabaseUseCase(addSaleRepository, ioDispatcher)
 
     /**
      * Provides [UpdateTicketStatusUseCase].
@@ -127,9 +125,8 @@ object SalesUseCases {
      */
     @Provides
     fun provideSaveSaleUseCase(
-        addSaleRepository: AddSaleRepository,
-        onboardingProgress: OnboardingProgressRecorder
-    ) = CheckoutSaleUseCase(addSaleRepository, onboardingProgress)
+        addSaleRepository: AddSaleRepository
+    ) = CheckoutSaleUseCase(addSaleRepository)
 
 
     /**

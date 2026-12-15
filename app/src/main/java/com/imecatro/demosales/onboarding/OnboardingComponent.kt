@@ -1,7 +1,6 @@
 package com.imecatro.demosales.onboarding
 
 import androidx.compose.runtime.Composable
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -25,6 +24,5 @@ class MaterialOnboardingComponent @Inject constructor() : OnboardingComponent {
 @InstallIn(SingletonComponent::class)
 abstract class OnboardingModule {
     @Binds abstract fun component(impl: MaterialOnboardingComponent): OnboardingComponent
-    @Binds abstract fun progressRecorder(impl: OnboardingStore): OnboardingProgressRecorder
     @Binds abstract fun persistence(impl: PreferencesOnboardingPersistence): OnboardingPersistence
 }

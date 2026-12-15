@@ -56,12 +56,11 @@ class ProductsInventoryUiTest {
             override fun writeCsvToTickets(filename: String, rows: List<List<String>>): File =
                 File(context.cacheDir, "test-$filename").apply { writeText(rows.joinToString("\n") { it.joinToString(",") }) }
         }
-        val onboarding = testOnboardingStore(dispatchers)
-        viewModel = ProductsViewModel(AddNewProductUseCase(tracked, onboarding),
+        viewModel = ProductsViewModel(AddNewProductUseCase(tracked),
             ProductsPagingRepositoryImpl(database, database.productsRoomDao()),
             GetAllCategoriesUseCase(CategoriesRepositoryImpl(database.categoriesRoomDao()), dispatchers),
             ExportProductsCsvUseCase(tracked, files, dispatchers),
-            IsCatalogPublishedUseCase(EmptyCatalogRepository, onboarding, dispatchers))
+            IsCatalogPublishedUseCase(EmptyCatalogRepository, dispatchers))
         store.put("products", viewModel)
     }
 
