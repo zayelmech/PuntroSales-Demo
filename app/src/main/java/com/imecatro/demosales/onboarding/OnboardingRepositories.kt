@@ -5,19 +5,18 @@ import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.sales.add.repository.AddSaleRepository
 import com.imecatro.demosales.domain.sales.model.SaleDomainModel
-import kotlinx.coroutines.flow.first
 import com.imecatro.demosales.domain.products.repository.ProductImportRepository
 import com.imecatro.demosales.domain.products.model.ProductImportField
 import com.imecatro.demosales.domain.products.model.ProductImportResult
 
 class OnboardingProductImportRepository(
-    private val delegate: ProductImportRepository,
-    private val store: OnboardingStore,
-    private val products: ProductsRepository
-) : ProductImportRepository by delegate {
+    private val productImportRepository: ProductImportRepository,
+    private val onboardingStore: OnboardingStore,
+    private val productsRepository: ProductsRepository
+) : ProductImportRepository by productImportRepository {
     override suspend fun importProducts(products: List<ProductDomainModel>, fields: Set<ProductImportField>): ProductImportResult {
-        val result = delegate.importProducts(products, fields)
-        store.productsSaved(this.products.countProducts())
+        val result = productImportRepository.importProducts(products, fields)
+        onboardingStore.productsSaved(productsRepository.countProducts())
         return result
     }
 }
@@ -25,51 +24,51 @@ class OnboardingProductImportRepository(
 // Decorate existing domain contracts at the app composition root. Feature UI and
 // data modules never depend on onboarding, and failed writes never earn a milestone.
 class OnboardingProductsRepository(
-    private val delegate: ProductsRepository,
-    private val store: OnboardingStore
-) : ProductsRepository by delegate {
+    private val productsRepository: ProductsRepository,
+    private val onboardingStore: OnboardingStore
+) : ProductsRepository by productsRepository {
     override suspend fun addProduct(product: ProductDomainModel) {
-        delegate.addProduct(product)
-        store.productsSaved(delegate.countProducts())
+        productsRepository.addProduct(product)
+        onboardingStore.productsSaved(productsRepository.countProducts())
     }
 
     override suspend fun deleteProductById(id: Long) {
         // Preserve a pre-existing milestone even if deletion is the first action.
-        store.productsSaved(delegate.countProducts())
-        delegate.deleteProductById(id)
-        store.productsSaved(delegate.countProducts())
+        onboardingStore.productsSaved(productsRepository.countProducts())
+        productsRepository.deleteProductById(id)
+        onboardingStore.productsSaved(productsRepository.countProducts())
     }
 }
 
 class OnboardingSalesRepository(
-    private val delegate: AddSaleRepository,
-    private val store: OnboardingStore
-) : AddSaleRepository by delegate {
+    private val addSaleRepository: AddSaleRepository,
+    private val onboardingStore: OnboardingStore
+) : AddSaleRepository by addSaleRepository {
     override suspend fun saveSale(sale: SaleDomainModel) {
-        delegate.saveSale(sale)
+        addSaleRepository.saveSale(sale)
         if (isSavedOrder(sale.status, sale.productsList.isNotEmpty())) {
-            store.complete(OnboardingStep.ORDER)
+            onboardingStore.complete(OnboardingStep.ORDER)
         }
     }
 }
 
 class OnboardingCatalogRepository(
-    private val delegate: CatalogRepository,
-    private val store: OnboardingStore
-) : CatalogRepository by delegate {
+    private val catalogRepository: CatalogRepository,
+    private val onboardingStore: OnboardingStore
+) : CatalogRepository by catalogRepository {
     override suspend fun createsFinalUrl(jsonCatalogUrl: String): String {
-        val url = delegate.createsFinalUrl(jsonCatalogUrl)
-        if (url.isNotBlank()) store.complete(OnboardingStep.CATALOG)
+        val url = catalogRepository.createsFinalUrl(jsonCatalogUrl)
+        if (url.isNotBlank()) onboardingStore.complete(OnboardingStep.CATALOG)
         return url
     }
 
     override suspend fun isCatalogPublished(): Boolean {
-        val published = delegate.isCatalogPublished()
-        if (published) store.complete(OnboardingStep.CATALOG)
+        val published = catalogRepository.isCatalogPublished()
+        if (published) onboardingStore.complete(OnboardingStep.CATALOG)
         return published
     }
 
-    override suspend fun getPublishedCatalog() = delegate.getPublishedCatalog().also {
-        if (it != null) store.complete(OnboardingStep.CATALOG)
+    override suspend fun getPublishedCatalog() = catalogRepository.getPublishedCatalog().also {
+        if (it != null) onboardingStore.complete(OnboardingStep.CATALOG)
     }
 }

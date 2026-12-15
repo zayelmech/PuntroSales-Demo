@@ -108,11 +108,11 @@ class OnboardingTest {
     @Test fun `failed checkout does not earn milestone but successful save does`() = runTest(dispatcher) {
         val store = store()
         var fails = true
-        val delegate = stub<AddSaleRepository> { name ->
+        val addSaleRepository = stub<AddSaleRepository> { name ->
             check(name == "saveSale")
             if (fails) error("Database unavailable") else Unit
         }
-        val repo = OnboardingSalesRepository(delegate, store)
+        val repo = OnboardingSalesRepository(addSaleRepository, store)
         val sale = SaleDomainModel(1, 0, date = "0", productsList = listOf(Order(1, 1, "A", 1.0, 1.0)), status = OrderStatus.PENDING)
         try { repo.saveSale(sale); fail() } catch (_: IllegalStateException) { }
         assertTrue(store.progress.value.steps.isEmpty())
@@ -126,7 +126,7 @@ class OnboardingTest {
     @Test fun `catalog preview and failed publication do not count`() = runTest(dispatcher) {
         val store = store()
         var published = false
-        val delegate = stub<CatalogRepository> { name ->
+        val catalogRepository = stub<CatalogRepository> { name ->
             when (name) {
                 "previewUrl" -> "https://example.com/preview"
                 "createsFinalUrl" -> if (published) "https://example.com/public" else error("Offline")
@@ -134,7 +134,7 @@ class OnboardingTest {
                 else -> error(name)
             }
         }
-        val repo = OnboardingCatalogRepository(delegate, store)
+        val repo = OnboardingCatalogRepository(catalogRepository, store)
         repo.previewUrl("json")
         assertFalse(repo.isCatalogPublished())
         try { repo.createsFinalUrl("json"); fail() } catch (_: IllegalStateException) { }
