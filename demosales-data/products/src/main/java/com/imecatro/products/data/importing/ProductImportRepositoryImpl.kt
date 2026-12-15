@@ -51,7 +51,7 @@ class ProductImportRepositoryImpl(
                 names.getOrPut(productImportNameKey(identity.name)) { mutableSetOf() }.add(identity.id)
             }
             identities.values.forEach(::index)
-            fun unique(ids: Set<Long>?): Long? {
+            fun unique(ids: Collection<Long>?): Long? {
                 if (ids != null && ids.size > 1) throw ProductImportException(ProductImportError.AMBIGUOUS_PRODUCT)
                 return ids?.singleOrNull()
             }
@@ -67,9 +67,17 @@ class ProductImportRepositoryImpl(
             }
             for (product in products) {
                 coroutineContext.ensureActive()
+                val barcode = product.barcode?.trim()?.takeIf(String::isNotBlank)
                 val existingId = product.id?.takeIf(identities::containsKey)
-                    ?: product.barcode?.takeIf(String::isNotBlank)?.let { unique(barcodes[it]) }
-                    ?: unique(names[productImportNameKey(product.name.orEmpty())])
+                    ?: barcode?.let { unique(barcodes[it]) }
+                    ?: run {
+                        val sameName = names[productImportNameKey(product.name.orEmpty())]
+                        // A new code can identify a product that had none, but cannot replace a different code by name.
+                        val candidates = if (barcode == null) sameName else sameName?.filter { id ->
+                            identities.getValue(id).barcode.isNullOrBlank()
+                        }
+                        unique(candidates)
+                    }
                 val existing = existingId?.let { productsDao.findImportProduct(it) }
                 val categoryId = if (ProductImportField.CATEGORY !in fields && existing != null) existing.categoryId
                     else product.category?.name?.takeIf(String::isNotBlank)?.let { name ->
