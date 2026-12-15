@@ -65,11 +65,41 @@ class ProductImportIntegrationTest {
         assertNotNull(database.categoriesRoomDao().getCategoryByName("Drinks"))
     }
 
+    @Test fun sameNameWithDifferentSkusKeepsBothVariantsOnImportAndReimport() = runBlocking(Dispatchers.IO) {
+        val text = """
+            Name,SKU,Price,Stock
+            Perfume Aurora,AURORA-50,250,3
+            Perfume Aurora,AURORA-100,400,7
+        """.trimIndent()
+        assertEquals(ProductImportResult(2, 0), csv(text))
+
+        val dao = database.productsRoomDao()
+        val firstImport = dao.getImportIdentities().associateBy { it.barcode }
+        assertEquals(setOf("AURORA-50", "AURORA-100"), firstImport.keys)
+        val small = firstImport.getValue("AURORA-50")
+        val large = firstImport.getValue("AURORA-100")
+        assertEquals(3.0, dao.getImportStockTotal(small.id), 0.0)
+        assertEquals(7.0, dao.getImportStockTotal(large.id), 0.0)
+
+        val reimport = """
+            Name,SKU,Price,Stock
+            Perfume Aurora,AURORA-100,425,8
+            Perfume Aurora,AURORA-50,275,4
+        """.trimIndent()
+        assertEquals(ProductImportResult(0, 2), csv(reimport))
+        assertEquals(firstImport, dao.getImportIdentities().associateBy { it.barcode })
+        assertEquals(275.0, dao.findImportProduct(small.id)!!.price, 0.0)
+        assertEquals(425.0, dao.findImportProduct(large.id)!!.price, 0.0)
+        assertEquals(4.0, dao.getImportStockTotal(small.id), 0.0)
+        assertEquals(8.0, dao.getImportStockTotal(large.id), 0.0)
+    }
+
     @Test fun normalizedNameFallbackPreservesUnmappedFieldsAndImages() = runBlocking(Dispatchers.IO) {
         csv("Id,Product,Price,Unit,Stock\n42,Coffee Dark,15,kg,9")
         val dao = database.productsRoomDao()
         val original = dao.findImportProduct(42)!!
         dao.updateProduct(original.copy(imageUri = "content://photo/1", details = "Keep this"))
+        assertEquals(ProductImportResult(0, 1), csv("Name,SKU\n coffee   DARK ,COFFEE-42"))
         assertEquals(ProductImportResult(0, 1), csv("Name\n coffee   DARK "))
         val updated = dao.findImportProduct(42)!!
         assertEquals(1, dao.countProducts())
@@ -78,6 +108,7 @@ class ProductImportIntegrationTest {
         assertEquals("kg", updated.unit)
         assertEquals("content://photo/1", updated.imageUri)
         assertEquals("Keep this", updated.details)
+        assertEquals("COFFEE-42", updated.barcode)
     }
 
     @Test fun ambiguityRollsBackEarlierRowsCategoriesAndInventory() = runBlocking(Dispatchers.IO) {
