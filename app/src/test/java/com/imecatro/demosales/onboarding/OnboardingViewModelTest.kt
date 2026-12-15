@@ -7,6 +7,8 @@ import com.imecatro.demosales.domain.products.repository.CatalogRepository
 import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.GetAllProductsUseCase
 import com.imecatro.demosales.domain.products.usecases.IsCatalogPublishedUseCase
+import com.imecatro.demosales.domain.products.usecases.WebCatalogDomainModel
+import com.imecatro.demosales.domain.products.usecases.WebStoreDomainModel
 import com.imecatro.demosales.domain.sales.details.DetailsSaleRepository
 import com.imecatro.demosales.domain.sales.details.GetDetailsOfSaleByIdUseCase
 import com.imecatro.demosales.domain.sales.details.SaleDetailsDomainModel
@@ -44,6 +46,8 @@ class OnboardingViewModelTest {
     private val sales = MutableStateFlow<List<SaleOnListDomainModel>>(emptyList())
     private var details = SaleDetailsDomainModel(emptyList(), status = OrderStatus.PENDING)
     private var failDetails = false
+    private var catalog: WebCatalogDomainModel? = null
+    private var failCatalogLookup = false
 
     @Before fun setup() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
@@ -53,15 +57,20 @@ class OnboardingViewModelTest {
         GetAllProductsUseCase(stub<ProductsRepository> { products }, dispatcher),
         GetAllSalesUseCase(stub<AllSalesRepository> { sales }),
         GetDetailsOfSaleByIdUseCase(stub<DetailsSaleRepository> { if (failDetails) error("unavailable") else details }),
-        IsCatalogPublishedUseCase(stub<CatalogRepository> { null }, store, dispatchers),
+        IsCatalogPublishedUseCase(stub<CatalogRepository> {
+            if (failCatalogLookup) error("Catalog unavailable") else catalog
+        }, dispatchers),
         dispatchers
     )
 
-    @Test fun `recognizes existing products and saved order and keeps milestones after deletion`() = runTest(dispatcher) {
+    @Test fun `recognizes saved products and orders from the observed data and keeps earned milestones`() = runTest(dispatcher) {
+        val vm = model()
+        advanceUntilIdle()
+        assertTrue(vm.progress.value.steps.isEmpty())
+
         products.value = (1L..5L).map { id -> ProductDomainModel(id, "A", 1.0, "USD", stock = ProductStockDomainModel(1.0, 0.0, emptyList()), details = "", imageUri = null, category = null, barcode = null) }
         sales.value = listOf(SaleOnListDomainModel(1, "", 0, 1.0, OrderStatus.PENDING))
         details = details.copy(list = listOf(Order(1, 1, "A", 1.0, 1.0)))
-        val vm = model()
         advanceUntilIdle()
         assertEquals(setOf(OnboardingStep.PRODUCTS, OnboardingStep.ORDER), vm.progress.value.steps)
         assertEquals(5, vm.productIds.value.size)
@@ -69,6 +78,8 @@ class OnboardingViewModelTest {
         sales.value = emptyList()
         advanceUntilIdle()
         assertEquals(2, vm.progress.value.steps.size)
+        assertEquals(0, vm.progress.value.productCount)
+        assertEquals(emptyList<Long>(), vm.productIds.value)
     }
 
     @Test fun `errors and empty orders never count as saved orders`() = runTest(dispatcher) {
@@ -80,6 +91,39 @@ class OnboardingViewModelTest {
         sales.value = listOf(SaleOnListDomainModel(2, "", 0, 1.0, OrderStatus.COMPLETED))
         advanceUntilIdle()
         assertFalse(OnboardingStep.ORDER in vm.progress.value.steps)
+    }
+
+    @Test fun `catalog milestone requires confirmed publication and persists after unpublishing`() = runTest(dispatcher) {
+        val vm = model()
+        vm.refreshCatalog()
+        advanceUntilIdle()
+        assertFalse(vm.catalogPublished.value)
+        assertTrue(vm.progress.value.steps.isEmpty())
+
+        failCatalogLookup = true
+        vm.refreshCatalog()
+        advanceUntilIdle()
+        assertTrue(vm.progress.value.steps.isEmpty())
+
+        failCatalogLookup = false
+        catalog = WebCatalogDomainModel(
+            catalogId = "store",
+            template = "store",
+            store = WebStoreDomainModel("Store", "", "", "MXN", "", ""),
+            expiresAt = "",
+            categories = emptyList(),
+            products = emptyList()
+        )
+        vm.refreshCatalog()
+        advanceUntilIdle()
+        assertTrue(vm.catalogPublished.value)
+        assertEquals(setOf(OnboardingStep.CATALOG), persisted.steps)
+
+        catalog = null
+        vm.refreshCatalog()
+        advanceUntilIdle()
+        assertFalse(vm.catalogPublished.value)
+        assertEquals(setOf(OnboardingStep.CATALOG), persisted.steps)
     }
 
     @Test fun `dismiss stays dismissed on data updates and a fresh viewmodel`() = runTest(dispatcher) {

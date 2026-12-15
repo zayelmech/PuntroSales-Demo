@@ -2,10 +2,8 @@ package com.imecatro.products.ui.importing.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.imecatro.demosales.domain.core.architecture.coroutine.CoroutineProvider
-import com.imecatro.demosales.domain.core.onboarding.OnboardingProgressRecorder
 import com.imecatro.demosales.domain.products.model.*
 import com.imecatro.demosales.domain.products.repository.ProductImportRepository
-import com.imecatro.demosales.domain.products.repository.ProductsRepository
 import com.imecatro.demosales.domain.products.usecases.*
 import com.imecatro.demosales.ui.theme.architect.error
 import com.imecatro.demosales.ui.theme.architect.isLoading
@@ -21,7 +19,6 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
-import java.lang.reflect.Proxy
 import kotlin.coroutines.ContinuationInterceptor
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -63,24 +60,11 @@ class ProductImportViewModelTest {
             return ProductImportResult(1, 0)
         }
     }
-    private val productsRepository = Proxy.newProxyInstance(
-        ProductsRepository::class.java.classLoader,
-        arrayOf(ProductsRepository::class.java)
-    ) { _, method, _ ->
-        check(method.name == "countProducts")
-        writes
-    } as ProductsRepository
-    private val onboarding = object : OnboardingProgressRecorder {
-        override suspend fun recordProductCount(count: Int) = Unit
-        override suspend fun recordSavedOrder() = error("Unexpected order")
-        override suspend fun recordPublishedCatalog() = error("Unexpected catalog")
-    }
-
     @Before fun before() { Dispatchers.setMain(dispatcher) }
     @After fun after() { Dispatchers.resetMain() }
     private fun create(handle: SavedStateHandle = SavedStateHandle()) = ProductImportViewModel(
         ReadProductImportUseCase(repository, coroutines), SuggestProductImportMappingUseCase(),
-        ImportProductsUseCase(repository, productsRepository, onboarding, coroutines), handle, coroutines, errors)
+        ImportProductsUseCase(repository, coroutines), handle, coroutines, errors)
 
     @Test fun `reading once and rematching never assigns a column to two fields`() = runTest(dispatcher) {
         val handle = SavedStateHandle()
